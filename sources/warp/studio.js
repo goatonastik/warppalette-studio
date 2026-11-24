@@ -1589,6 +1589,7 @@
       if (!doc) mount({ ...first, layers, approximate }, token);
       else if (layered) chooseImport({ layers, approximate }, token);
       else importLayers(layers, approximate);
+      return true;
     } catch (error) {
       if (token === loadToken) say("Could not import " + (name || "layers") + ". " + error.message);
     }
@@ -2073,6 +2074,11 @@
       if (revision === projectRevision) projectDirty = false;
     };
     window.warpPaletteMarkDirty = () => { projectDirty = true; return true; };
+    window.warpPaletteDropTarget = (x, y) => {
+      const target = document.elementFromPoint(x, y);
+      if (target?.closest("#layer-panel")) return "layers";
+      return doc && target?.closest("#viewport") ? "canvas" : "";
+    };
     window.warpPaletteWriteProject = (request) => {
       try {
         if (!doc || savingProject || drag || rangeBefore || opacityBefore) {
@@ -2113,6 +2119,7 @@
       try {
         if (!bridge || drag || rangeBefore || opacityBefore || exportBusy) throw new Error("Finish the current Warp edit first.");
         const layers = [];
+        const files = [];
         const chunkSize = 256 * 1024;
         for (const [index, [name, visible, opacity, size]] of request.entries.entries()) {
           const bytes = new Uint8Array(size);
@@ -2133,17 +2140,23 @@
             bridge.paletteReceived(request.token, "");
             return;
           }
+          if (request.kind === "native-layers") {
+            files.push(new File([bytes], name));
+            continue;
+          }
           const url = await readData(new Blob([bytes], { type: "image/png" }));
           layers.push(await decodeLayer(url, name, { visible, opacity: opacity / 100 }));
         }
         L.checkStack(layers);
         const approved = await new Promise((resolve) => bridge.approvePaletteTransfer(request.token, resolve));
         if (!approved) return;
-        if (!layers.length || token !== loadToken || revision !== projectRevision || drag || rangeBefore ||
+        if (token !== loadToken || revision !== projectRevision || drag || rangeBefore ||
             opacityBefore || exportBusy) {
           throw new Error("The Warp document changed during the transfer.");
         }
-        if (request.kind === "layer" && doc) {
+        if (request.kind === "native-layers") {
+          if (!await openLayerFiles(files)) throw new Error($("status").textContent);
+        } else if (request.kind === "layer" && doc) {
           importLayers(layers, false, request.focus);
         } else {
           const { width, height } = layers[0];

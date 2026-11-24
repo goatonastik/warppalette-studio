@@ -41,7 +41,7 @@ from project_file import WARP_LIMIT
 from workspace_tabs import WorkspaceTabs
 
 APP_NAME = "WarpPalette Studio"
-VERSION = "0.3.7"
+VERSION = "0.3.8"
 TRANSFER_FOCUS = {"always": "Always", "never": "Never", "layer": "Layer only", "file": "File only"}
 
 
@@ -420,11 +420,37 @@ class WarpPalette(CombinedProjectTools, PaletteExchange, PremiereInbox, UpdateRe
         self.prefs.setValue("dropAsLayers", enabled)
         self.bridge.dropAsLayersChanged.emit(enabled)
 
+    def drop_targets_layers(self, position, paths):
+        panel, _ = self.palette_dock.panels["layers"]
+        if panel.isVisible() and panel.rect().contains(panel.mapFrom(self, position)):
+            return True
+        return super().drop_targets_layers(position, paths)
+
     def drops_add_layers(self, target, paths):
         return (self.drop_as_layers.isChecked() and self.editors.currentIndex() == 1
                 and self.active_path is not None
                 and target is not self.files and (target is None or not self.files.isAncestorOf(target))
                 and bool(paths) and all(Path(path).suffix.lower() == ".png" for path in paths))
+
+    def import_warp_layers(self, paths):
+        if not self.can_use_combined_project():
+            return
+        entries, sources = [], []
+        total = 0
+        try:
+            if len(paths) > 64:
+                raise ValueError("Drop up to 64 images or PSD files at a time.")
+            for path in paths:
+                stat = path.stat()
+                total += stat.st_size
+                if not path.is_file() or stat.st_size <= 0 or total > WARP_LIMIT:
+                    raise ValueError("Choose nonempty files totaling no more than 700 MB.")
+                entries.append([path.name, True, 100, stat.st_size])
+                sources.append((path, stat.st_size, stat.st_mtime_ns))
+        except (OSError, ValueError) as error:
+            self.notify(str(error))
+            return
+        self.start_warp_import({"kind": "native-layers", "entries": entries}, sources, "dropped")
 
     def notify(self, message):
         self.status_message = message

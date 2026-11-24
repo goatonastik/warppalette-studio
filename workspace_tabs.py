@@ -142,18 +142,23 @@ class WorkspaceTabs(QMainWindow):
         document = self.tabs.currentWidget()
         project_suffixes = {SUFFIX, ".warp", ".json"}
         drop_action = self.open_dropped_paths
-        if document is not None and document.editors.currentIndex() == 1 and not any(
-                path.suffix.lower() in project_suffixes for path in paths):
-            position = document.mapFromGlobal(watched.mapToGlobal(event.position().toPoint()))
-            if document.rect().contains(position):
+        if document is not None:
+            global_position = watched.mapToGlobal(event.position().toPoint())
+            position = document.mapFromGlobal(global_position)
+            if document.editors.currentWidget() is document.warp:
+                warp_position = document.warp.mapFromGlobal(global_position)
+                if document.warp.rect().contains(warp_position):
+                    drop_action = lambda files: self.open_warp_view_drop(document, warp_position, files)
+            elif document.rect().contains(position):
                 target = document.childAt(position)
                 if document.drop_targets_layers(position, paths):
                     drop_action = document.import_dropped_layers
-                elif (document.drop_as_layers.isChecked() or target is document.files
-                      or (target is not None and document.files.isAncestorOf(target))):
-                    drop_action = document.add_paths
-                else:
-                    drop_action = self.open_palette_dropped_paths
+                elif not any(path.suffix.lower() in project_suffixes for path in paths):
+                    if (document.drop_as_layers.isChecked() or target is document.files
+                            or (target is not None and document.files.isAncestorOf(target))):
+                        drop_action = document.add_paths
+                    else:
+                        drop_action = self.open_palette_dropped_paths
         if drop_action == self.open_dropped_paths:
             paths = [path for path in paths if path.suffix.lower() in self.image_suffixes | project_suffixes]
             if not paths or (document and self.preferences.value("dropAsLayers", False, type=bool)
@@ -168,6 +173,28 @@ class WorkspaceTabs(QMainWindow):
     def finish_drop(self, action, paths, document):
         if not self.transitioning() and (document is None or self.tabs.indexOf(document) != -1):
             action(paths)
+
+    def open_warp_view_drop(self, document, position, paths):
+        images_only = all(path.suffix.lower() in self.image_suffixes for path in paths)
+        supported = self.image_suffixes | {SUFFIX, ".warp", ".json"}
+
+        def route(target):
+            if self.transitioning() or self.tabs.currentWidget() is not document or document.editors.currentWidget() is not document.warp:
+                return
+            if target == "layers" or (target == "canvas" and images_only and document.drop_as_layers.isChecked()):
+                if images_only:
+                    document.import_warp_layers(paths)
+                else:
+                    document.notify("Drop image or PSD files onto Layers. Open project files on the canvas.")
+            else:
+                self.open_dropped_paths([path for path in paths if path.suffix.lower() in supported])
+
+        if document.warp_ready:
+            zoom = document.warp.zoomFactor()
+            document.warp_page.runJavaScript(
+                f"window.warpPaletteDropTarget?.({position.x() / zoom}, {position.y() / zoom})", route)
+        else:
+            route(None)
 
     def open_palette_dropped_paths(self, paths):
         for path in paths:

@@ -1,4 +1,4 @@
-# WarpPalette Studio 0.3.7
+# WarpPalette Studio 0.3.8
 
 Use **Options → Warp Cursor Options** to set the control brush and eraser cursors independently. The brush defaults to a crosshair and the eraser defaults to a circle sized to its stroke. Each tool has its own width, softness, and smoothing.
 
@@ -34,7 +34,7 @@ For an aligned Warp export, use **Bounds → Match layer frame** and select the 
 
 Use **Options → Transfer Focus** to choose **Always** (the default), **Never**, **Layer only**, or **File only**. This controls whether the transferred item becomes the selection when Palette opens.
 
-Drop a PNG onto Palette's main preview to open a new project tab in Palette. Drop onto the image list to add images to the current project, or onto the Layers panel to add layers to the selected image. Enable **Options → Drops to Main Screen Add as Layers** to add image drops to the current Warp canvas or matching PNG drops to the selected Palette image. This option is off by default.
+Drop a PNG onto Palette's main preview to open a new project tab in Palette. Drop onto the image list to add images to the current project. Dropping onto either editor's Layers panel imports layers into the current tab. Enable **Options → Drops to Main Screen Add as Layers** to add image drops to the current Warp canvas or matching PNG drops to the selected Palette image. This option is off by default.
 
 Open **Options → Keybindings** to set a **Primary** and **Secondary** shortcut for Undo, Redo, project saves, Warp tools, or Palette preview and processing. Either slot accepts a keyboard shortcut or mouse button. Undo and Redo apply to the active editor. Mouse bindings work over the Warp canvas or Palette preview area. The left mouse button requires a modifier. Use **Unassign** in the capture dialog to clear either slot, or **Restore defaults** to reset the list. Changes take effect when you click **Save**.
 
