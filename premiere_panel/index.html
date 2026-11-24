@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'">
+<title>WarpPalette</title>
+<link rel="stylesheet" href="panel.css">
+<script src="panel.js" defer></script>
+<main>
+  <button id="send" type="button">Send Frame to WarpPalette</button>
+  <p id="status" role="status">Sends the active sequence frame at the playhead.</p>
+  <div id="fallback" hidden>
+    <p>Use Export Frame in Premiere’s Program Monitor, save as PNG, then send that file.</p>
+    <button id="send-png" type="button">Send exported PNG…</button>
+  </div>
+</main>
+</html>

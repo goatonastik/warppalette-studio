@@ -1,0 +1,9 @@
+/.deps/
+/.deps-temp/
+/.venv/
+/build/
+/dist/
+__pycache__/
+*.pyc
+/native/diffuse.dll
+/native/gpu.dll

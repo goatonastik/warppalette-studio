@@ -1,0 +1,253 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Warp Studio</title>
+<link rel="icon" href="warp-studio.ico">
+<link rel="stylesheet" href="studio.css">
+<script defer src="sample.js"></script>
+<script defer src="warp.js"></script>
+<script defer src="psd.bundle.js"></script>
+<script defer src="layers.js"></script>
+<script defer src="guides.js"></script>
+<script defer src="brush.js"></script>
+<script defer src="dock.js"></script>
+<script defer src="studio.js"></script>
+</head>
+<body>
+<header class="topbar">
+  <div class="brand"><img class="mark" src="warp-studio.ico" alt=""><div>Warp<span>Studio</span><small id="version"></small></div></div>
+  <div class="top-actions">
+    <button id="open"><span data-icon="folder"></span>Open image or PSD</button>
+    <button id="project" aria-label="Project"><span data-icon="layers"></span><span class="button-label">Project</span><span data-icon="chevron"></span></button>
+    <div class="separator"></div>
+    <button id="undo" class="icon-button" title="Undo (Ctrl+Z)" aria-label="Undo"><span data-icon="undo"></span></button>
+    <button id="redo" class="icon-button" title="Redo (Ctrl+Shift+Z)" aria-label="Redo"><span data-icon="redo"></span></button>
+  </div>
+  <div class="export-actions">
+    <button id="send-layer-to-palette" type="button" hidden>Send layer to Palette</button>
+    <button id="send-file-to-palette" type="button" hidden>Send file to Palette</button>
+    <button id="export-layer" type="button" hidden>Export layer</button>
+    <button id="export" class="primary"><span data-icon="download"></span>Export image</button>
+  </div>
+</header>
+<main class="studio">
+  <nav class="tools" aria-label="Canvas tools">
+    <button data-tool="warp" title="Move node (V)" aria-label="Move node" aria-pressed="true"><span data-icon="cursor"></span></button>
+    <button data-tool="pin" title="Add pin (P)" aria-label="Add pin" aria-pressed="false"><span data-icon="pin"></span></button>
+    <button data-tool="pan" title="Pan (H or Space)" aria-label="Pan" aria-pressed="false"><span data-icon="hand"></span></button>
+    <button data-tool="move" title="Move or resize layer (M)" aria-label="Move or resize layer" aria-pressed="false"><span data-icon="move"></span></button>
+    <button data-tool="brush" title="Draw on a control layer (D)" aria-label="Control brush" aria-pressed="false"><span data-icon="brush"></span></button>
+    <button data-tool="eraser" title="Erase marks on a control layer (E)" aria-label="Control eraser" aria-pressed="false"><span data-icon="eraser"></span></button>
+    <i></i>
+    <button id="grid-toggle" title="Toggle grid (G)" aria-label="Toggle grid" aria-pressed="true"><span data-icon="grid"></span></button>
+    <button id="original" title="Toggle original image (B)" aria-label="Toggle original image" aria-pressed="false"><span data-icon="compare"></span></button>
+    <button id="help" class="help" title="Keyboard shortcuts" aria-label="Keyboard shortcuts"><span data-icon="help"></span></button>
+  </nav>
+  <section class="workspace" aria-label="Image workspace">
+    <div class="document-bar"><div class="document-name"><span data-icon="image"></span><strong id="filename">Sample</strong><span id="sample-tag">SAMPLE</span></div><span id="dimensions"></span></div>
+    <div id="viewport" class="viewport" tabindex="0" role="region" aria-label="Warp canvas. Use arrow keys to move the selected node.">
+      <canvas id="scene"></canvas><canvas id="overlay"></canvas><div id="control-cursor" aria-hidden="true" hidden></div>
+      <div id="mode-hint" class="mode-hint" hidden></div>
+      <div id="fold-hint" class="fold-hint" hidden>Mesh overlap</div>
+      <div class="drop-hint"><span data-icon="image"></span>Drop an image or project here</div>
+    </div>
+    <div class="canvas-controls" aria-label="Zoom controls">
+      <button id="zoom-out" title="Zoom out" aria-label="Zoom out"><span data-icon="minus"></span></button>
+      <button id="zoom-level" title="Actual size (1)">100%</button>
+      <button id="zoom-in" title="Zoom in" aria-label="Zoom in"><span data-icon="plus"></span></button>
+      <div class="separator"></div>
+      <button id="fit" title="Fit image (F)"><span data-icon="fit"></span>Fit</button>
+    </div>
+    <div class="dock-targets" aria-hidden="true">
+      <span data-dock-edge="left">Dock left</span><span data-dock-edge="top">Dock top</span>
+      <span data-dock-edge="right">Dock right</span><span data-dock-edge="bottom">Dock bottom</span>
+    </div>
+  </section>
+  <aside class="dock dock-side" data-dock="right" aria-label="Right dock">
+    <section id="layer-panel" class="panel layer-panel" aria-labelledby="layers-heading" data-panel="layers">
+      <header class="dock-header">
+        <button type="button" class="dock-grip icon-button" aria-label="Move Layers" title="Drag to dock or click for options"><span data-icon="grip"></span></button>
+        <h2 id="layers-heading">Layers</h2><span id="layer-count"></span>
+        <button type="button" class="dock-toggle icon-button" aria-expanded="true" aria-controls="layers-body" aria-label="Collapse Layers"><span data-icon="chevron"></span></button>
+      </header>
+      <div id="layers-body" class="dock-body">
+        <ul id="layer-list" aria-label="Layer stack"></ul>
+        <div id="layer-list-resize" role="separator" tabindex="0" aria-label="Layer list height"
+             aria-controls="layer-list" aria-orientation="horizontal" title="Drag to resize the layer list"></div>
+        <div class="node-actions layer-import-actions">
+          <button id="add-layer" type="button" title="Choose or drop images or PSDs"><span data-icon="plus"></span>Add layers</button>
+          <button id="add-control" type="button"><span data-icon="brush"></span>New control layer</button>
+        </div>
+      </div>
+    </section>
+    <section class="panel layer-settings" aria-labelledby="layer-settings-heading" data-panel="layer-settings">
+      <header class="dock-header">
+        <button type="button" class="dock-grip icon-button" aria-label="Move Selected layer" title="Drag to dock or click for options"><span data-icon="grip"></span></button>
+        <h2 id="layer-settings-heading">Selected layer</h2>
+        <button type="button" class="dock-toggle icon-button" aria-expanded="true" aria-controls="layer-settings-body" aria-label="Collapse Selected layer"><span data-icon="chevron"></span></button>
+      </header>
+      <div id="layer-settings-body" class="dock-body">
+        <div id="layer-info" class="layer-info"></div>
+        <section id="brush-controls" class="influence-shape" aria-label="Control brush and eraser settings" hidden>
+          <div id="brush-settings">
+          <div id="brush-color-setting" class="setting"><label for="brush-color">Brush color</label><input id="brush-color" type="color" value="#31d7f4"></div>
+          <label class="slider-label" for="brush-width">Width <output id="brush-width-value"></output></label>
+          <input class="range" id="brush-width" type="range" min="1" max="300" value="12">
+          <label class="slider-label" for="brush-softness">Softness <output id="brush-softness-value"></output></label>
+          <input class="range" id="brush-softness" type="range" min="0" max="100" value="15">
+          <label class="slider-label" for="brush-smoothing">Smoothing strength <output id="brush-smoothing-value"></output></label>
+          <input class="range" id="brush-smoothing" type="range" min="0" max="100" value="30">
+          </div>
+          <div id="eraser-settings" hidden>
+            <label class="slider-label" for="eraser-width">Eraser width <output id="eraser-width-value"></output></label>
+            <input class="range" id="eraser-width" type="range" min="1" max="300" value="12">
+            <label class="slider-label" for="eraser-softness">Softness <output id="eraser-softness-value"></output></label>
+            <input class="range" id="eraser-softness" type="range" min="0" max="100" value="15">
+            <label class="slider-label" for="eraser-smoothing">Smoothing strength <output id="eraser-smoothing-value"></output></label>
+            <input class="range" id="eraser-smoothing" type="range" min="0" max="100" value="30">
+          </div>
+        </section>
+        <details class="influence-shape">
+          <summary>Alignment guides</summary>
+          <label>Outline for this layer<select id="guide-style"><option value="off">Off</option><option value="broad">Broad contours</option><option value="fine">Fine edges</option></select></label>
+          <label>Line color<select id="guide-color"><option value="cyan">Cyan</option><option value="magenta">Magenta</option><option value="white">White</option></select></label>
+          <label class="switch-row">Show guides over artwork<input type="checkbox" id="show-guides" checked><span class="switch"></span></label>
+        </details>
+        <div class="pair">
+          <label>Width <span>px</span><input id="layer-width" type="number" min="1" max="16384" step="any"></label>
+          <label>Height <span>px</span><input id="layer-height" type="number" min="1" max="16384" step="any"></label>
+          <label>X position <span>px</span><input id="layer-x" type="number" step="any"></label>
+          <label>Y position <span>px</span><input id="layer-y" type="number" step="any"></label>
+        </div>
+        <label class="switch-row">Link width and height fields<input type="checkbox" id="aspect" checked><span class="switch"></span></label>
+        <form id="layer-scale-form" class="setting"><label for="layer-scale">Scale current size (%)</label><input id="layer-scale" type="number" min="0.001" max="1638400" step="any" value="100" required><button id="apply-layer-scale" type="submit">Apply</button></form>
+        <div class="setting"><label for="layer-blend">Blend mode</label><select id="layer-blend" disabled></select></div>
+        <label class="slider-label" for="layer-opacity">Opacity <output id="layer-opacity-value"></output></label>
+        <input id="layer-opacity" class="range" type="range" min="0" max="100" step="1" value="100" disabled>
+      </div>
+    </section>
+    <section class="panel" data-panel="grid">
+      <header class="dock-header">
+        <button type="button" class="dock-grip icon-button" aria-label="Move Grid" title="Drag to dock or click for options"><span data-icon="grip"></span></button>
+        <h2 id="grid-heading">Grid</h2><span id="grid-count"></span>
+        <button type="button" class="dock-toggle icon-button" aria-expanded="true" aria-controls="grid-body" aria-label="Collapse Grid"><span data-icon="chevron"></span></button>
+      </header>
+      <div id="grid-body" class="dock-body">
+        <div class="pair"><label>Columns<input id="cols" type="number" min="2" max="24" step="1"></label><label>Rows<input id="rows" type="number" min="2" max="24" step="1"></label></div>
+        <button id="apply-grid" class="full">Apply grid</button>
+        <div class="setting"><label for="interpolation">Interpolation</label><select id="interpolation"><option value="smooth">Smooth</option><option value="linear">Linear</option></select></div>
+        <label class="switch-row">Anchor image edges<input type="checkbox" id="edges"><span class="switch"></span></label>
+        <label class="slider-label" for="amount">Warp amount <output id="amount-value"></output></label>
+        <input id="amount" class="range" type="range" min="0" max="150" step="1">
+      </div>
+    </section>
+    <section class="panel node-panel" data-panel="node">
+      <header class="dock-header">
+        <button type="button" class="dock-grip icon-button" aria-label="Move Selected node" title="Drag to dock or click for options"><span data-icon="grip"></span></button>
+        <h2 id="node-heading">Selected node</h2><span id="node-kind"></span>
+        <button type="button" class="dock-toggle icon-button" aria-expanded="true" aria-controls="node-body" aria-label="Collapse Selected node"><span data-icon="chevron"></span></button>
+      </header>
+      <div id="node-body" class="dock-body">
+        <p id="no-node" hidden>Select a grid intersection or add a free pin to adjust its settings.</p>
+        <div id="node-settings">
+          <label class="node-picker"><select id="node-select" aria-label="Selected node"></select></label>
+          <div class="pair coordinates">
+            <label>X offset <span>px</span><input id="node-x" type="number" step="0.1"></label>
+            <label>Y offset <span>px</span><input id="node-y" type="number" step="0.1"></label>
+          </div>
+          <label class="slider-label" for="strength">Strength <output id="strength-value"></output></label>
+          <input id="strength" class="range" type="range" min="0" max="200" step="1" title="Scales the displacement this node contributes">
+          <label class="slider-label" for="influence">Neighbor influence <output id="influence-value"></output></label>
+          <input id="influence" class="range" type="range" min="0" max="100" step="1" title="How much this node pulls grid neighbors">
+          <label class="slider-label" for="radius">Influence radius <output id="radius-value"></output></label>
+          <input id="radius" class="range" type="range" min="1" max="150" step="1" title="Percent of the shorter image dimension">
+          <details class="influence-shape">
+            <summary>Directional influence</summary>
+            <label class="slider-label" for="spread">Perpendicular spread <output id="spread-value"></output></label>
+            <input id="spread" class="range" type="range" min="20" max="300" step="1" title="Perpendicular influence radius as a percent of the primary radius">
+            <label class="slider-label" for="angle">Influence angle <output id="angle-value"></output></label>
+            <input id="angle" class="range" type="range" min="-180" max="180" step="1">
+          </details>
+          <div class="setting"><label for="falloff">Falloff</label><select id="falloff"><option value="smooth">Smooth</option><option value="linear">Linear</option><option value="sharp">Sharp</option></select></div>
+          <label class="switch-row" title="Hold a grid node in place or prevent edits to a free pin">Lock node<input type="checkbox" id="locked"><span class="switch"></span></label>
+          <div class="node-actions"><button id="reset-node"><span data-icon="undo"></span>Reset position</button><button id="delete-node" class="icon-button" title="Remove free pin" aria-label="Remove free pin"><span data-icon="trash"></span></button></div>
+        </div>
+      </div>
+    </section>
+    <section class="panel display-panel" data-panel="display">
+      <header class="dock-header">
+        <button type="button" class="dock-grip icon-button" aria-label="Move Display" title="Drag to dock or click for options"><span data-icon="grip"></span></button>
+        <h2 id="display-heading">Display</h2>
+        <button type="button" class="dock-toggle icon-button" aria-expanded="true" aria-controls="display-body" aria-label="Collapse Display"><span data-icon="chevron"></span></button>
+      </header>
+      <div id="display-body" class="dock-body">
+        <label class="switch-row">Show influence radius<input type="checkbox" id="show-radius"><span class="switch"></span></label>
+        <label class="switch-row">High-quality preview<input type="checkbox" id="quality"><span class="switch"></span></label>
+        <label class="switch-row">Show mesh overlap<input type="checkbox" id="folds" checked><span class="switch"></span></label>
+      </div>
+    </section>
+  </aside>
+  <aside class="dock dock-side" data-dock="left" aria-label="Left dock" hidden></aside>
+  <aside class="dock dock-band" data-dock="top" aria-label="Top dock" hidden></aside>
+  <aside class="dock dock-band" data-dock="bottom" aria-label="Bottom dock" hidden></aside>
+</main>
+<footer class="statusbar"><span id="status" role="status">Loading workspace…</span><div><button id="reset-warp"><span data-icon="undo"></span>Reset warp</button><span class="separator"></span><span id="renderer"><i></i>Starting renderer</span></div></footer>
+<input type="file" id="image-file" accept="image/*,.psd" hidden>
+<input type="file" id="layer-file" accept="image/*,.psd" multiple hidden>
+<input type="file" id="settings-file" accept=".json,application/json" hidden>
+<input type="file" id="project-file" accept=".warp,application/json" hidden>
+<dialog id="dock-dialog" aria-labelledby="dock-dialog-title"><form method="dialog">
+  <div class="dialog-title"><h2 id="dock-dialog-title">Move panel</h2><button value="cancel" class="icon-button" aria-label="Close"><span data-icon="close"></span></button></div>
+  <div class="dock-options"><button value="left">Left</button><button value="top">Top</button><button value="right">Right</button><button value="bottom">Bottom</button><button value="earlier">Move earlier</button><button value="later">Move later</button></div>
+</form></dialog>
+<dialog id="project-dialog"><form method="dialog">
+  <div class="dialog-title"><h2>Project</h2><button value="cancel" class="icon-button" aria-label="Close"><span data-icon="close"></span></button></div>
+  <p>Save an editable project with its source layers, transforms and meshes, or load a saved project.</p>
+  <div class="dialog-actions"><button id="load-project" type="button">Open project</button><button id="demo" type="button">Open sample</button><button id="save-project" class="primary" type="button">Save project</button></div>
+  <section id="recent-projects" aria-labelledby="recent-projects-heading" hidden>
+    <h2 id="recent-projects-heading">Recent projects</h2>
+    <p id="recent-projects-status" role="status"></p>
+    <ul id="recent-projects-list"></ul>
+  </section>
+  <div class="dialog-actions"><button id="reset-workspace" type="button">Reset workspace layout</button><button id="import-settings" type="button">Import settings</button><button id="export-settings" type="button">Export settings</button></div>
+  <div class="dialog-actions"><button id="cursor-options" type="button">Cursor options…</button></div>
+  <div class="dialog-actions" id="desktop-settings" hidden><button id="update-desktop" type="button">Update Warp Studio…</button></div>
+</form></dialog>
+<dialog id="cursor-dialog" aria-labelledby="cursor-title"><form method="dialog">
+  <div class="dialog-title"><h2 id="cursor-title">Cursor options</h2><button value="close" class="icon-button" aria-label="Close"><span data-icon="close"></span></button></div>
+  <div class="pair">
+    <label>Brush cursor<select id="brush-cursor"><option value="crosshair" selected>Crosshair</option><option value="circle">Brush-size circle</option></select></label>
+    <label>Eraser cursor<select id="eraser-cursor"><option value="crosshair">Crosshair</option><option value="circle" selected>Brush-size circle</option></select></label>
+  </div>
+</form></dialog>
+<dialog id="export-dialog"><form method="dialog">
+  <div class="dialog-title"><h2>Export image</h2><button value="cancel" class="icon-button" aria-label="Close"><span data-icon="close"></span></button></div>
+  <div class="pair"><label>Format<select id="format"><option value="png">PNG</option><option value="psd">Layered PSD</option><option value="jpeg">JPEG</option><option value="webp">WebP</option></select></label><label>Bounds<select id="bounds"><option value="reference">Match layer frame</option><option value="original">Fit original canvas</option><option value="fit">Fit warped layers</option></select></label></div>
+  <label class="resolution-field">Set image resolution to same as<select id="resolution-layer"></select></label>
+  <label class="resolution-field">Export content<select id="export-content"><option value="stack">Layer stack</option><option value="active">Active artwork only · full opacity</option><option value="guide">Active outline only</option></select></label>
+  <label id="export-controls-row" class="switch-row" hidden>Include control layers<input type="checkbox" id="export-controls"><span class="switch"></span></label>
+  <p id="export-note"></p>
+  <label id="encoding-row" hidden>Quality <output id="encoding-value">92%</output><input id="encoding" class="range" type="range" min="1" max="100" value="92"></label>
+  <p id="export-size"></p><p id="palette-result" role="status" hidden></p>
+  <div id="export-location" hidden>
+    <label for="export-folder">Export folder</label>
+    <div class="export-folder-row"><input id="export-folder" type="text" spellcheck="false"><button id="export-browse" type="button">Browse…</button></div>
+    <div class="pair"><label>Recent locations<select id="export-recent"></select></label><label>Favorite locations<select id="export-favorites"></select></label></div>
+    <button id="export-favorite" type="button">Add favorite</button>
+    <p id="export-location-status" role="status" hidden></p>
+  </div>
+  <div class="dialog-actions"><button value="cancel">Close</button><button id="send-palette" type="button" hidden>Add as Palette layer</button><button id="send-palette-image" type="button" hidden>Add as Palette image</button><button id="download" class="primary" type="button"><span data-icon="download"></span>Save image</button></div>
+</form></dialog>
+<dialog id="import-dialog"><form method="dialog">
+  <div class="dialog-title"><h2>Import PSD layers</h2><button value="cancel" class="icon-button" aria-label="Close"><span data-icon="close"></span></button></div>
+  <div id="import-choices"></div>
+  <div class="dialog-actions"><button value="cancel">Cancel</button><button id="import-selected" class="primary" type="button">Import selected</button></div>
+</form></dialog>
+<dialog id="help-dialog"><form method="dialog">
+  <div class="dialog-title"><h2>Keyboard shortcuts</h2><button value="cancel" class="icon-button" aria-label="Close"><span data-icon="close"></span></button></div>
+  <dl><dt>Move node, add pin, pan, move layer</dt><dd data-bindings="moveNode addPin pan moveLayer">V / P / H / M</dd><dt>Draw or erase control-layer marks</dt><dd data-bindings="draw erase">D / E</dd><dt>Temporarily pan</dt><dd>Space + drag</dd><dt>Constrain drag to one axis</dt><dd>Shift + drag</dd><dt>Nudge selected node</dt><dd>Arrows / Shift + arrows</dd><dt>Remove free pin</dt><dd data-bindings="deletePin">Delete</dd><dt>Toggle grid or original</dt><dd data-bindings="grid original">G / B</dd><dt>Fit image or actual size</dt><dd data-bindings="fit actual">F / 1</dd><dt>Undo or redo</dt><dd data-bindings="undo redo">Ctrl/⌘ + Z / Shift + Z</dd><dt>Zoom around pointer</dt><dd>Mouse wheel</dd></dl>
+</form></dialog>
+</body>
+</html>

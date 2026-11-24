@@ -1,0 +1,4 @@
+PySide6-Essentials==6.8.3
+Pillow>=11,<14
+numpy>=2.2,<2.6
+scipy>=1.15,<1.19

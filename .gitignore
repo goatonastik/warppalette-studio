@@ -1,0 +1,11 @@
+.build/
+__pycache__/
+*.pyc
+/.rnd
+/reference/
+/sources/warp/release/
+/premiere_panel/META-INF/
+/*.log
+/*.png
+/*.warp
+/*.warppalette

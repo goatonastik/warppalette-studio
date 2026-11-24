@@ -1,0 +1,121 @@
+{
+  "version": 1,
+  "settings": {
+    "colors": 12,
+    "algorithm": "CIELAB K-Means",
+    "scope": "Fixed palette",
+    "frequent": true,
+    "force_black": false,
+    "force_white": false,
+    "preserve_black": true,
+    "min_alpha": 192,
+    "exclude_low_alpha": true,
+    "dither": "None",
+    "strength": 0,
+    "seed": 0,
+    "serpentine": true,
+    "colored_only": false,
+    "exclude_ink": true,
+    "exclude_transparent": true,
+    "edge_barrier": true,
+    "protect_ink": true,
+    "threshold": 46,
+    "feather": 24,
+    "ink_strength": 100,
+    "ink_override": "",
+    "cleanup": false,
+    "min_region": 4,
+    "speckles": 70,
+    "smoothing": 0,
+    "output_dir": "",
+    "relative": true,
+    "suffix": "_cel",
+    "export_act": false,
+    "export_json": false,
+    "act_dir": "",
+    "act_base": "MasterPalette",
+    "act_timestamp": false,
+    "per_image_palette": false,
+    "act_legacy": false
+  },
+  "palette": {
+    "version": 1,
+    "colors": [
+      [
+        50,
+        82,
+        81
+      ],
+      [
+        64,
+        105,
+        102
+      ],
+      [
+        101,
+        82,
+        109
+      ],
+      [
+        114,
+        157,
+        146
+      ],
+      [
+        114,
+        84,
+        78
+      ],
+      [
+        183,
+        116,
+        97
+      ],
+      [
+        165,
+        133,
+        110
+      ],
+      [
+        190,
+        195,
+        161
+      ],
+      [
+        215,
+        152,
+        126
+      ],
+      [
+        220,
+        171,
+        138
+      ],
+      [
+        244,
+        187,
+        148
+      ],
+      [
+        229,
+        200,
+        162
+      ]
+    ],
+    "locked": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false
+    ],
+    "transparent_index": null
+  }
+}
