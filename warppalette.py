@@ -30,7 +30,7 @@ from PySide6.QtWidgets import (QApplication, QFileDialog, QGridLayout, QHBoxLayo
 from celstudio.batch import Input, export_dir, save_png
 from celstudio.gui import Studio
 from celstudio.session import Layer
-from export_locations import ExportLocationDialog, ExportLocations
+from export_locations import EXPORT_EXTENSIONS, ExportLocationDialog, ExportLocations, export_filename
 from keybindings import Keybindings
 from palette_dock import PaletteDock
 from palette_exchange import CANVAS_TAG, PaletteExchange, artwork_stem
@@ -41,7 +41,7 @@ from project_file import WARP_LIMIT
 from workspace_tabs import WorkspaceTabs
 
 APP_NAME = "WarpPalette Studio"
-VERSION = "0.3.8"
+VERSION = "0.3.9"
 TRANSFER_FOCUS = {"always": "Always", "never": "Never", "layer": "Layer only", "file": "File only"}
 
 
@@ -174,19 +174,19 @@ class WarpBridge(QObject):
             return str(error)
         return ""
 
-    @Slot(str, str, str, result=str)
-    def stageExport(self, url, folder, filename):
+    @Slot(str, str, str, str, str, result=str)
+    def stageExport(self, url, folder, suggested, custom_name, append):
         try:
-            if (QUrl(url).scheme() != "blob" or Path(filename).suffix.lower() not in {".png", ".jpg", ".webp", ".psd"}
-                    or any(char in filename for char in '<>:"/\\|?*')):
+            if QUrl(url).scheme() != "blob":
                 raise ValueError("Choose a valid export file name.")
+            filename = export_filename(suggested, custom_name, append)
             path = self.window.export_target(folder, filename, overwrite=True)
         except (OSError, RuntimeError, ValueError) as error:
             return json.dumps({"error": str(error)})
         if path is None:
             return json.dumps({"canceled": True})
         self.window.staged_export = (url, path)
-        return "{}"
+        return json.dumps({"filename": filename})
 
 
 class WarpPalette(CombinedProjectTools, PaletteExchange, PremiereInbox, UpdateRecovery, ExportLocations, Studio):
@@ -684,7 +684,7 @@ class WarpPalette(CombinedProjectTools, PaletteExchange, PremiereInbox, UpdateRe
             return
         name = download.suggestedFileName()
         extension = Path(name).suffix.lower()
-        image = extension in {".png", ".jpg", ".webp", ".psd"}
+        image = extension in EXPORT_EXTENSIONS
         url = download.url().toString()
         if image and self.staged_export and self.staged_export[0] == url:
             saved = str(self.staged_export[1])

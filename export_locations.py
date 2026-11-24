@@ -8,6 +8,24 @@ from PySide6.QtWidgets import (QComboBox, QDialog, QDialogButtonBox, QFileDialog
                                QHBoxLayout, QLineEdit, QMessageBox, QPushButton, QVBoxLayout)
 
 
+EXPORT_EXTENSIONS = {".png", ".jpg", ".webp", ".psd"}
+
+
+def export_filename(suggested, custom_name, append):
+    default_stem, _, extension = suggested.rpartition(".")
+    extension = "." + extension.lower()
+    if not default_stem or extension not in EXPORT_EXTENSIONS:
+        raise ValueError("Choose a supported export format.")
+    custom_name = custom_name.strip()
+    stem = custom_name or default_stem
+    typed_extension = PureWindowsPath(stem).suffix
+    if custom_name and typed_extension.lower() in EXPORT_EXTENSIONS | {".jpeg"}:
+        stem = stem[:-len(typed_extension)]
+    if not stem or stem in (".", ".."):
+        raise ValueError("Enter a valid file name.")
+    return stem + (append if append.strip() else "") + extension
+
+
 class ExportLocations:
     def export_locations(self):
         recent = self.prefs.value("exportLocations/recent", [], type=list)
@@ -72,13 +90,16 @@ class ExportLocationDialog(QDialog):
     def __init__(self, owner, title, name):
         super().__init__(owner)
         self.owner = owner
+        self.suggested_name = name
         self.target = None
         self.setWindowTitle(title)
         self.resize(620, 220)
         layout = QVBoxLayout(self)
         rows = QFormLayout()
         layout.addLayout(rows)
-        self.name = QLineEdit(name)
+        self.name = QLineEdit()
+        self.name.setPlaceholderText(name)
+        self.append = QLineEdit()
         self.folder = QLineEdit(owner.export_locations()["folder"])
         self.recent = QComboBox()
         self.favorites = QComboBox()
@@ -89,7 +110,8 @@ class ExportLocationDialog(QDialog):
         folder_row = QHBoxLayout()
         folder_row.addWidget(self.folder, 1)
         folder_row.addWidget(browse)
-        rows.addRow("File name", self.name)
+        rows.addRow("Custom file name", self.name)
+        rows.addRow("Append to file name", self.append)
         rows.addRow("Export folder", folder_row)
         rows.addRow("Recent locations", self.recent)
         favorite_row = QHBoxLayout()
@@ -139,13 +161,8 @@ class ExportLocationDialog(QDialog):
             QMessageBox.warning(self, "Favorite location", str(error))
 
     def accept(self):
-        name = self.name.text().strip()
-        if not name or name in (".", ".."):
-            QMessageBox.warning(self, "Export image", "Enter a valid file name.")
-            return
-        if Path(name).suffix.lower() != ".png":
-            name += ".png"
         try:
+            name = export_filename(self.suggested_name, self.name.text(), self.append.text())
             self.target = self.owner.export_target(self.folder.text(), name)
         except (OSError, RuntimeError, ValueError) as error:
             QMessageBox.warning(self, "Export image", str(error))

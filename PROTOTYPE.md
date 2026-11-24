@@ -1,4 +1,4 @@
-# WarpPalette Studio 0.3.8
+# WarpPalette Studio 0.3.9
 
 Use **Options → Warp Cursor Options** to set the control brush and eraser cursors independently. The brush defaults to a crosshair and the eraser defaults to a circle sized to its stroke. Each tool has its own width, softness, and smoothing.
 
@@ -23,6 +23,8 @@ Use **+** after the last tab to start a new project. Open a file or drop it onto
 ## Export locations and Palette Layers
 
 Both editors share recent and favorite export folders. Type a folder path or click **Browse** in the export dialog. Use **Add favorite** to keep the current folder in the shared list. Palette keeps the **Preview** tab visible after receiving artwork from Warp. Its separate **Layers** panel can be moved like Warp's panel. Toggle visibility in each row and drag overlay layers to reorder them.
+
+Leave **Custom file name** blank to use the suggested name. Text entered in **Append to file name** goes immediately before the extension. Include a space, hyphen, or underscore if you want one between the name and the appended text. The append field starts blank for each export.
 
 Use the top-right actions in either editor to export the full image, export the selected layer, or send a layer or file to the other editor. A layer is added to the destination’s current image. A file carries its artwork layers as a separate image in Palette or opens them as a new Warp document. Warp asks before replacing unsaved Warp edits. File transfers preserve layer order, names, visibility, and opacity. Palette uses normal blending, and Warp control layers stay in Warp.
 

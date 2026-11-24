@@ -1976,6 +1976,13 @@
     return { entries, width, height, frame, clip, scaleX: scale, scaleY: scale };
   }
 
+  function suggestedExportName(content, format) {
+    const source = content === "stack" ? project.name : doc.name;
+    const name = window.warpPaletteHost ? originalArtworkName(source) : baseName(source);
+    const suffix = window.warpPaletteHost ? "." : content === "guide" ? "-outline." : "-warped.";
+    return name + suffix + (format === "jpeg" ? "jpg" : format);
+  }
+
   function exportOptions() {
     $("export-controls-row").hidden = $("export-content").value !== "stack" ||
       !project.layers.some((layer) => layer.control);
@@ -1986,6 +1993,7 @@
     $("download").disabled = exportBusy || !entries.length;
     $("send-palette").disabled = $("send-palette-image").disabled = exportBusy || !doc || doc.control;
     const format = $("format").value;
+    $("export-name").placeholder = suggestedExportName($("export-content").value, format);
     $("export-size").textContent = width.toLocaleString() + " × " + height.toLocaleString() + " px";
     $("encoding-row").hidden = format !== "jpeg" && format !== "webp";
     $("encoding-value").textContent = $("encoding").value + "%";
@@ -2028,7 +2036,9 @@
   }
 
   $("export-folder").oninput = updateExportFavorite;
-  $("export-folder").onkeydown = (event) => { if (event.key === "Enter") event.preventDefault(); };
+  for (const id of ["export-folder", "export-name", "export-append"]) {
+    $(id).onkeydown = (event) => { if (event.key === "Enter") event.preventDefault(); };
+  }
   for (const id of ["export-recent", "export-favorites"]) $(id).onchange = (event) => {
     if (event.target.value) $("export-folder").value = event.target.value;
     event.target.value = "";
@@ -2048,6 +2058,7 @@
 
   function openExport(content) {
     if (content) $("export-content").value = content;
+    $("export-name").value = $("export-append").value = "";
     exportOptions();
     $("export-dialog").showModal();
     exportLocationStatus("");
@@ -2391,11 +2402,10 @@
     const format = toPalette ? "png" : $("format").value;
     const encoding = $("encoding").valueAsNumber / 100;
     const content = $("export-content").value;
-    const sourceName = content === "stack" ? project.name : doc.name;
-    const name = window.warpPaletteHost ? originalArtworkName(sourceName) : baseName(sourceName);
-    const suffix = content === "guide" ? "-outline." : "-warped.";
     const extension = format === "jpeg" ? "jpg" : format;
-    const filename = name + (window.warpPaletteHost ? "." : suffix) + extension;
+    const filename = suggestedExportName(content, format);
+    const destination = $("export-location").hidden ? null :
+      [$("export-folder").value, filename, $("export-name").value, $("export-append").value];
     let exportError;
     try {
       const outputPlan = toPalette ?
@@ -2422,14 +2432,14 @@
           const stream = await fileHandle.createWritable();
           await stream.write(blob);
           await stream.close();
-        } else if (!$("export-location").hidden) {
+        } else if (destination) {
           const url = URL.createObjectURL(blob);
           try {
             const target = JSON.parse(await new Promise((resolve) =>
-              window.warpPaletteTransfer.stageExport(url, $("export-folder").value, filename, resolve)));
+              window.warpPaletteTransfer.stageExport(url, ...destination, resolve)));
             if (target.error) throw new Error(target.error);
             if (target.canceled) return;
-            saveBlob(blob, filename, url);
+            saveBlob(blob, target.filename, url);
           } finally {
             setTimeout(() => URL.revokeObjectURL(url), 30_000);
           }
