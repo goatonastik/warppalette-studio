@@ -19,6 +19,7 @@ COMMANDS = {
     "addPin": ("Add pin", "warp", ("P",)),
     "pan": ("Pan tool", "warp", ("H",)),
     "moveLayer": ("Move or resize layer", "warp", ("M",)),
+    "rotateLayer": ("Rotate with Move", "warp", ("Ctrl+Left mouse",)),
     "draw": ("Control pen", "warp", ("D",)),
     "erase": ("Control eraser", "warp", ("E",)),
     "grid": ("Toggle grid", "warp", ("G",)),
@@ -145,6 +146,12 @@ class Keybindings(QObject):
                 if command in COMMANDS and isinstance(values, list) and all(isinstance(x, str) for x in values):
                     self.bindings[command] = (tuple(values) + ("", ""))[:2]
 
+        # Keep existing custom mouse assignments on upgrade.
+        if isinstance(saved, dict) and "rotateLayer" not in saved and any(
+                "Ctrl+Left mouse" in self.bindings[key] for key, (_, area, _) in COMMANDS.items()
+                if key != "rotateLayer" and area != "palette"):
+            self.bindings["rotateLayer"] = ("", "")
+
     def warp_json(self):
         return json.dumps({key: [binding for binding in self.bindings[key] if binding]
                            for key, (_, area, _) in COMMANDS.items() if area != "palette"})
@@ -250,7 +257,9 @@ class Keybindings(QObject):
                              if (area == other_area or "both" in (area, other_area))
                              and any(binding and binding == value and (key, index) != (command, slot)
                                      for index, value in enumerate(draft[key]))), None)
-            if binding in RESERVED_BINDINGS:
+            if command == "rotateLayer" and binding and (not binding.endswith("+Left mouse") or binding == "Shift+Left mouse"):
+                message.setText("Hold Ctrl, Alt or a modifier combination and click the left mouse button. Shift alone resizes.")
+            elif binding in RESERVED_BINDINGS:
                 message.setText(f"{binding} is reserved for a menu action.")
             elif conflict:
                 message.setText(f"{binding} is already assigned to {conflict}.")

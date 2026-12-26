@@ -71,6 +71,29 @@ RESIZE_HANDLES_CHECK = """
                 checks++;
             }
         }
+        const cx = rect.left + vw / 2 + x * scale, cy = rect.top + vh / 2 + y * scale - 6;
+        const angle = () => element("layer-rotation").valueAsNumber;
+        const rotate = (type, dx, dy) => viewport.dispatchEvent(new PointerEvent(type, {
+            pointerId: 43, pointerType: "mouse", button: 0, bubbles: true, ctrlKey: true,
+            clientX: cx + dx, clientY: cy + dy,
+        }));
+        rotate("pointermove", 60, 0);
+        if (!viewport.style.cursor.includes("url(")) throw Error("Missing rotation cursor");
+        rotate("pointerdown", 60, 0);
+        rotate("pointermove", 0, 60);
+        rotate("pointerup", 0, 60);
+        await frame();
+        if (!equal(angle(), 90) || dimensions().join() !== [width,height,x,y].join()) throw Error("Wrong rotation " + angle());
+        element("undo").click();
+        if (angle() !== 0) throw Error("Rotation undo failed");
+        element("redo").click();
+        if (!equal(angle(), 90)) throw Error("Rotation redo failed");
+        rotate("pointerdown", 60, 0);
+        rotate("pointermove", 0, -60);
+        rotate("pointercancel", 0, -60);
+        if (!equal(angle(), 90)) throw Error("Rotation cancel failed");
+        element("undo").click();
+        await frame();
         window.resizeHandlesResult = { checks };
     } catch (error) {
         window.resizeHandlesResult = { error: error.message };

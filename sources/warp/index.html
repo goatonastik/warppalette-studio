@@ -37,7 +37,7 @@
     <button data-tool="warp" title="Move node (V)" aria-label="Move node" aria-pressed="true"><span data-icon="cursor"></span></button>
     <button data-tool="pin" title="Add pin (P)" aria-label="Add pin" aria-pressed="false"><span data-icon="pin"></span></button>
     <button data-tool="pan" title="Pan (H or Space)" aria-label="Pan" aria-pressed="false"><span data-icon="hand"></span></button>
-    <button data-tool="move" title="Move or resize layer (M)" aria-label="Move or resize layer" aria-pressed="false"><span data-icon="move"></span></button>
+    <button data-tool="move" title="Move, resize or rotate layer (M)" aria-label="Move, resize or rotate layer" aria-pressed="false"><span data-icon="move"></span></button>
     <button data-tool="brush" title="Draw on a control layer (D)" aria-label="Control brush" aria-pressed="false"><span data-icon="brush"></span></button>
     <button data-tool="eraser" title="Erase marks on a control layer (E)" aria-label="Control eraser" aria-pressed="false"><span data-icon="eraser"></span></button>
     <i></i>
@@ -121,6 +121,7 @@
           <label>X position <span>px</span><input id="layer-x" type="number" step="any"></label>
           <label>Y position <span>px</span><input id="layer-y" type="number" step="any"></label>
         </div>
+        <div class="setting"><label for="layer-rotation">Rotation (°)</label><input id="layer-rotation" type="number" step="any" value="0"></div>
         <label class="switch-row">Link width and height fields<input type="checkbox" id="aspect" checked><span class="switch"></span></label>
         <form id="layer-scale-form" class="setting"><label for="layer-scale">Scale current size (%)</label><input id="layer-scale" type="number" min="0.001" max="1638400" step="any" value="100" required><button id="apply-layer-scale" type="submit">Apply</button></form>
         <div class="setting"><label for="layer-blend">Blend mode</label><select id="layer-blend" disabled></select></div>

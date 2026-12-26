@@ -342,7 +342,7 @@
     layerOpacity.value = String(Math.round((doc?.opacity ?? 1) * 100));
     opacityValue.textContent = doc ? layerOpacity.value + "%" : "—";
     $("layer-info").textContent = doc ? "Source " + doc.width.toLocaleString() + " × " + doc.height.toLocaleString() + " px" : "";
-    for (const [id, key] of [["layer-width", "renderWidth"], ["layer-height", "renderHeight"], ["layer-x", "x"], ["layer-y", "y"]]) {
+    for (const [id, key] of [["layer-width", "renderWidth"], ["layer-height", "renderHeight"], ["layer-x", "x"], ["layer-y", "y"], ["layer-rotation", "rotation"]]) {
       $(id).disabled = locked;
       if (document.activeElement !== $(id)) $(id).value = doc ? +doc[key].toFixed(2) : "";
     }
@@ -442,6 +442,51 @@
     return surface;
   }
 
+  function normalizeAngle(degrees) {
+    const angle = degrees % 360;
+    return angle > 180 ? angle - 360 : angle < -180 ? angle + 360 : angle;
+  }
+
+  function rotateVector(x, y, degrees) {
+    if (!degrees) return [x, y];
+    const radians = degrees * Math.PI / 180;
+    const c = Math.abs(degrees) === 90 ? 0 : Math.cos(radians);
+    const s = Math.abs(degrees) === 180 ? 0 : Math.sin(radians);
+    return [x * c - y * s, x * s + y * c];
+  }
+
+  function localPoint(x, y) {
+    const cx = view.left + view.width / 2, cy = view.top + view.height / 2;
+    const [dx, dy] = rotateVector(x - cx, y - cy, -doc.rotation);
+    return [cx + dx, cy + dy];
+  }
+
+  // Rotate after mesh deformation, in document pixels. Keep the editing mesh local.
+  const rotations = new WeakMap();
+  function renderSurface(layer, surface) {
+    if (!layer.rotation) return surface;
+    const { rotation, renderWidth: w, renderHeight: h } = layer;
+    const cached = rotations.get(layer);
+    if (cached && cached.base === surface && cached.rotation === rotation && cached.w === w && cached.h === h)
+      return cached.result;
+    const base = surface || W.tessellate(layer.mesh, layer.width, layer.height, 1, true);
+    const vertices = base.vertices.slice();
+    const bounds = { left: Infinity, top: Infinity, right: -Infinity, bottom: -Infinity };
+    const [c, s] = rotateVector(1, 0, rotation);
+    for (let i = 0; i < vertices.length; i += 4) {
+      const x = (vertices[i] - .5) * w, y = (vertices[i + 1] - .5) * h;
+      const u = vertices[i] = .5 + (x * c - y * s) / w;
+      const v = vertices[i + 1] = .5 + (x * s + y * c) / h;
+      bounds.left = Math.min(bounds.left, u);
+      bounds.right = Math.max(bounds.right, u);
+      bounds.top = Math.min(bounds.top, v);
+      bounds.bottom = Math.max(bounds.bottom, v);
+    }
+    const result = { ...base, vertices, bounds };
+    rotations.set(layer, { base: surface, rotation, w, h, result });
+    return result;
+  }
+
   function placement(layer, surface, position) {
     const outer = surface?.bounds || { left: 0, top: 0, right: 1, bottom: 1 };
     return {
@@ -461,7 +506,7 @@
 
   function previewLayer(layer, surface, position, width, height, dpr) {
     L.blend(sceneContext, layer);
-    if (!surface || (layer === doc && (original || !W.hasWarp(state)))) {
+    if (!surface || (!layer.rotation && layer === doc && (original || !W.hasWarp(state)))) {
       sceneContext.drawImage(layer.source, position.left, position.top, position.width, position.height);
       return;
     }
@@ -533,14 +578,14 @@
         sceneContext.clearRect(0, 0, width, height);
         sceneContext.imageSmoothingQuality = "high";
         for (const layer of project.layers) {
-          if (layer.visible && layer.opacity) previewLayer(layer, layerMesh(layer), locate(layer), width, height, dpr);
+          if (layer.visible && layer.opacity) previewLayer(layer, renderSurface(layer, layerMesh(layer)), locate(layer), width, height, dpr);
         }
         if ($("show-guides").checked) {
           project.layers.forEach((layer, index) => {
             if (!layer.guideStyle || layer.guideStyle === "off") return;
             const guide = outlineLayer(layer, index);
             const warped = layer === doc ? W.hasWarp(state) && !original : W.hasWarp(layer.mesh);
-            previewLayer(guide, warped ? layerMesh(layer) : null, locate(layer), width, height, dpr);
+            previewLayer(guide, renderSurface(layer, warped ? layerMesh(layer) : null), locate(layer), width, height, dpr);
           });
         }
         if (project.layers.length > 1) {
@@ -581,6 +626,25 @@
     [1, 1], [0, 1], [-1, 1], [-1, 0],
   ];
   let hoverResize = null;
+  let rotateHeld = false;
+  let rotateLabel = "Ctrl";
+  const arc = "M6 19A10 10 0 1 1 23 10M17 9L24 12L25 4";
+  const rotateCursor = 'url("data:image/svg+xml,' + encodeURIComponent(
+    '<svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" fill="none" stroke-linecap="round" stroke-linejoin="round">' +
+    '<path d="' + arc + '" stroke="white" stroke-width="5"/><path d="' + arc + '" stroke="black" stroke-width="2"/></svg>'
+  ) + '") 14 14, crosshair';
+
+  function updateRotateModifier(event) {
+    const held = warpBindings ? warpBinding(event, "Left mouse") === "rotateLayer" :
+      event.ctrlKey && !event.altKey && !event.shiftKey && !event.metaKey;
+    if (held !== rotateHeld) {
+      rotateHeld = held;
+      setCursor();
+      drawSoon();
+    }
+  }
+  window.addEventListener("keydown", updateRotateModifier, true);
+  window.addEventListener("keyup", updateRotateModifier, true);
 
   function resizeHandlePosition(rect, [horizontal, vertical]) {
     return [
@@ -607,9 +671,8 @@
   }
 
   function resizeCursor([horizontal, vertical]) {
-    if (!horizontal) return "ns-resize";
-    if (!vertical) return "ew-resize";
-    return horizontal === vertical ? "nwse-resize" : "nesw-resize";
+    const angle = Math.atan2(vertical, horizontal) + doc.rotation * Math.PI / 180;
+    return ["ew-resize", "nwse-resize", "ns-resize", "nesw-resize"][Math.round(angle * 4 / Math.PI) & 3];
   }
 
   function resizeAxis(origin, size, low, high, direction) {
@@ -653,8 +716,10 @@
     }
     doc.renderWidth = W.clamp(width, x.min, x.max);
     doc.renderHeight = W.clamp(height, y.min, y.max);
-    doc.x = W.clamp(x.origin + (x.size - doc.renderWidth) * x.opposite, -100_000, 100_000);
-    doc.y = W.clamp(y.origin + (y.size - doc.renderHeight) * y.opposite, -100_000, 100_000);
+    const dw = x.size - doc.renderWidth, dh = y.size - doc.renderHeight;
+    const [ax, ay] = rotateVector(dw * (x.opposite - .5), dh * (y.opposite - .5), doc.rotation);
+    doc.x = W.clamp(x.origin + dw / 2 + ax, -100_000, 100_000);
+    doc.y = W.clamp(y.origin + dh / 2 + ay, -100_000, 100_000);
     gestureDirty = doc.renderWidth !== x.size || doc.renderHeight !== y.size;
     compositionChanged();
     syncControls();
@@ -670,6 +735,12 @@
       ctx.lineWidth = 1;
       ctx.strokeRect(documentFrame.left, documentFrame.top, documentFrame.width, documentFrame.height);
     }
+    if (doc.rotation) {
+      const cx = view.left + view.width / 2, cy = view.top + view.height / 2;
+      ctx.translate(cx, cy);
+      ctx.rotate(doc.rotation * Math.PI / 180);
+      ctx.translate(-cx, -cy);
+    }
     $("fold-hint").hidden = !(doc.visible && showFolds && surface.overlap);
     if (!doc.visible) return;
     if (original) {
@@ -683,6 +754,13 @@
       ctx.lineWidth = 1.2;
       ctx.strokeRect(rect.left, rect.top, rect.right - rect.left, rect.bottom - rect.top);
       if (doc.locked) return;
+      if (drag?.rotate || (rotateHeld && !drag && !space)) {
+        ctx.beginPath();
+        ctx.arc(view.left + view.width / 2, view.top + view.height / 2, 4, 0, 2 * Math.PI);
+        ctx.fillStyle = "#151a10";
+        ctx.fill();
+        ctx.stroke();
+      }
       for (const handle of resizeHandles) {
         const [x, y] = resizeHandlePosition(rect, handle);
         ctx.fillStyle = hoverResize === handle || drag?.resize === handle ? "#fff" : "#c9f66c";
@@ -791,7 +869,7 @@
     let right = project.width;
     let bottom = project.height;
     if (project.layers.length === 1 && doc.visible) {
-      const rect = placement(doc, mesh(), { left: doc.x, top: doc.y, width: doc.renderWidth, height: doc.renderHeight });
+      const rect = placement(doc, renderSurface(doc, mesh()), { left: doc.x, top: doc.y, width: doc.renderWidth, height: doc.renderHeight });
       left = Math.min(left, rect.left);
       top = Math.min(top, rect.top);
       right = Math.max(right, rect.right);
@@ -844,7 +922,7 @@
         (doc.visible ? (mode === "eraser" ? "Erase marks on the active control layer" : "Draw on the active control layer") :
           "Show the control layer to " + action) : "Select or create a control layer to " + action) :
       mode === "pin" ? "Click the active layer to add a free pin" :
-      mode === "move" ? "Drag a handle to resize proportionally. Hold Shift to resize one axis." : "";
+      mode === "move" ? (rotateLabel ? rotateLabel + " + drag to rotate. " : "") + "Drag handles to resize. Shift limits resizing to one axis." : "";
     hint.hidden = !hint.textContent;
   }
 
@@ -858,13 +936,15 @@
       const [x, y] = controlPointer;
       Object.assign(controlCursor.style, {
         left: x + "px", top: y + "px",
+        transform: "translate(-50%, -50%) rotate(" + doc.rotation + "deg)",
         width: width * bounds.width / doc.width + "px", height: width * bounds.height / doc.height + "px",
       });
     }
-    viewport.style.cursor = drag?.pan || drag?.move ? "grabbing" : space || mode === "pan" ? "grab" :
+    viewport.style.cursor = drag?.rotate ? rotateCursor : drag?.pan || drag?.move ? "grabbing" : space || mode === "pan" ? "grab" :
       doc?.locked ? "default" :
       control ? (circle ? "none" : "crosshair") :
-      mode === "move" && !original && doc?.visible ? (drag?.resize || hoverResize ? resizeCursor(drag?.resize || hoverResize) : "move") :
+      mode === "move" && !original && doc?.visible ? (rotateHeld && !drag ? rotateCursor :
+        drag?.resize || hoverResize ? resizeCursor(drag?.resize || hoverResize) : "move") :
       original ? "default" : hover ? (canEdit(current(hover), hover) ? "move" : "pointer") :
       mode === "pin" ? "crosshair" : "default";
   }
@@ -964,11 +1044,13 @@
   viewport.addEventListener("pointerdown", (event) => {
     if (!doc || !view || drag || (event.button !== 0 && event.button !== 1)) return;
     commitOpacity();
-    const [x, y] = pointFromEvent(event);
-    controlPointer = event.pointerType !== "touch" ? [x, y] : null;
+    updateRotateModifier(event);
+    const [rawX, rawY] = pointFromEvent(event);
+    const [x, y] = localPoint(rawX, rawY);
+    controlPointer = event.pointerType !== "touch" ? [rawX, rawY] : null;
     viewport.focus({ preventScroll: true });
     if (space || mode === "pan" || event.button === 1) {
-      drag = { pan: true, id: event.pointerId, x, y, fromX: offsetX, fromY: offsetY };
+      drag = { pan: true, id: event.pointerId, x: rawX, y: rawY, fromX: offsetX, fromY: offsetY };
     } else {
       if (original || !doc.visible || doc.locked) return;
       if (isControlTool()) {
@@ -978,16 +1060,20 @@
         const surface = mesh();
         const rect = placement(doc, surface, view);
         const handle = hitResizeHandle(rect, x, y, event.pointerType === "touch");
-        if (handle) {
+        if (rotateHeld) {
+          const cx = view.left + view.width / 2, cy = view.top + view.height / 2;
+          const start = Math.hypot(rawX - cx, rawY - cy) < 3 ? null : Math.atan2(rawY - cy, rawX - cx);
+          drag = { rotate: true, id: event.pointerId, cx, cy, start, angle: doc.rotation, before: snapshot() };
+        } else if (handle) {
           const { left, right, top, bottom } = surface.bounds;
           const [horizontal, vertical] = handle;
-          drag = { resize: handle, id: event.pointerId, x, y, zoom, before: snapshot(),
+          drag = { resize: handle, id: event.pointerId, x: rawX, y: rawY, zoom, before: snapshot(),
             horizontal: resizeAxis(doc.x, doc.renderWidth, left, right, horizontal),
             vertical: resizeAxis(doc.y, doc.renderHeight, top, bottom, vertical),
           };
         } else {
           if (x < rect.left || x > rect.right || y < rect.top || y > rect.bottom) return;
-          drag = { move: true, id: event.pointerId, x, y, fromX: doc.x, fromY: doc.y, before: snapshot() };
+          drag = { move: true, id: event.pointerId, x: rawX, y: rawY, fromX: doc.x, fromY: doc.y, before: snapshot() };
         }
       } else {
         if (doc.control) return;
@@ -1017,8 +1103,10 @@
 
   viewport.addEventListener("pointermove", (event) => {
     if (!doc || !view) return;
-    const [x, y] = pointFromEvent(event);
-    controlPointer = event.pointerType !== "touch" && x >= 0 && y >= 0 && x < viewport.clientWidth && y < viewport.clientHeight ? [x, y] : null;
+    updateRotateModifier(event);
+    const [rawX, rawY] = pointFromEvent(event);
+    const [x, y] = localPoint(rawX, rawY);
+    controlPointer = event.pointerType !== "touch" && rawX >= 0 && rawY >= 0 && rawX < viewport.clientWidth && rawY < viewport.clientHeight ? [rawX, rawY] : null;
     if (isControlTool()) setCursor();
     if (!drag) {
       const resize = mode === "move" && !original && doc.visible && !doc.locked && !space ?
@@ -1030,8 +1118,19 @@
       return;
     }
     if (event.pointerId !== drag.id) return;
-    let dx = x - drag.x;
-    let dy = y - drag.y;
+    if (drag.rotate) {
+      if (Math.hypot(rawX - drag.cx, rawY - drag.cy) < 3) return;
+      const angle = Math.atan2(rawY - drag.cy, rawX - drag.cx);
+      drag.start ??= angle;
+      doc.rotation = normalizeAngle(drag.angle + (angle - drag.start) * 180 / Math.PI);
+      gestureDirty = doc.rotation !== drag.angle;
+      compositionChanged();
+      syncLayers();
+      return;
+    }
+    const absolute = drag.pan || drag.move || drag.resize;
+    let dx = (absolute ? rawX : x) - drag.x;
+    let dy = (absolute ? rawY : y) - drag.y;
     if (event.shiftKey && !drag.pan && !drag.resize) {
       if (Math.abs(dx) > Math.abs(dy)) dy = 0;
       else dx = 0;
@@ -1045,7 +1144,7 @@
       moveBrush(x, y);
       compositionChanged();
     } else if (drag.resize) {
-      resizeLayer(drag, dx, dy, event.shiftKey);
+      resizeLayer(drag, ...rotateVector(dx, dy, -doc.rotation), event.shiftKey);
     } else if (drag.move) {
       doc.x = W.clamp(drag.fromX + dx / zoom, -100_000, 100_000);
       doc.y = W.clamp(drag.fromY + dy / zoom, -100_000, 100_000);
@@ -1065,11 +1164,12 @@
 
   function endDrag(event, cancel = false) {
     if (!drag || event.pointerId !== drag.id) return;
+    if (drag.rotate && typeof event.ctrlKey === "boolean") updateRotateModifier(event);
     if (!drag.pan && gestureDirty) {
       if (cancel) restoreSnapshot(drag.before);
       else {
         if (drag.paint) {
-          if (typeof event.clientX === "number") moveBrush(...pointFromEvent(event), true);
+          if (typeof event.clientX === "number") moveBrush(...localPoint(...pointFromEvent(event)), true);
           layerPickerKey = "";
         }
         commit(drag.before);
@@ -1092,7 +1192,7 @@
   viewport.addEventListener("pointercancel", (event) => endDrag(event, true));
   viewport.addEventListener("lostpointercapture", (event) => endDrag(event, true));
   viewport.addEventListener("pointerleave", () => { controlPointer = hover = hoverResize = null; setCursor(); drawSoon(); });
-  window.addEventListener("blur", () => { controlPointer = null; setCursor(); });
+  window.addEventListener("blur", () => { rotateHeld = false; controlPointer = null; setCursor(); drawSoon(); });
   viewport.addEventListener("wheel", (event) => {
     event.preventDefault();
     if (drag) return;
@@ -1250,6 +1350,10 @@
       brush: "draw", eraser: "erase" };
     window.warpPaletteSetKeys = (bindings) => {
       warpBindings = new Map(Object.entries(bindings).flatMap(([command, keys]) => keys.map((key) => [key, command])));
+      rotateLabel = (bindings.rotateLayer || []).map(key => key.replace(/\+Left mouse$/, "")).join(" / ");
+      rotateHeld = false;
+      setHint();
+      setCursor();
       const description = (command) => bindings[command]?.join(" / ") || "Unassigned";
       for (const button of document.querySelectorAll("[data-tool]")) {
         const binding = description(toolCommands[button.dataset.tool]);
@@ -1277,7 +1381,7 @@
       capturedButtons.delete(event.button);
       if (!viewport.contains(event.target) || !doc || drag || document.querySelector("dialog[open]")) return;
       const command = warpBinding(event, mouseNames[event.button]);
-      if (!command) return;
+      if (!command || command === "rotateLayer") return;
       capturedButtons.add(event.button);
       event.preventDefault();
       event.stopImmediatePropagation();
@@ -1297,7 +1401,7 @@
     if (document.querySelector("dialog[open]")) return;
     const formField = event.target.closest("input, select, textarea, [contenteditable]");
     const key = (event.key ?? "").toLowerCase();
-    if (key === "escape" && (drag?.resize || drag?.move || drag?.paint)) {
+    if (key === "escape" && (drag?.resize || drag?.move || drag?.rotate || drag?.paint)) {
       event.preventDefault();
       finishGesture(true);
       return;
@@ -1484,12 +1588,13 @@
       if (!imageUrl(layer?.image) || typeof layer.id !== "string" || !/^[a-f0-9]{32}$/.test(layer.id) || ids.has(layer.id) ||
           !inRange(layer.x, -100_000, 100_000) || !inRange(layer.y, -100_000, 100_000) ||
           !inRange(layer.renderWidth, 1, 16_384) || !inRange(layer.renderHeight, 1, 16_384) ||
+          (layer.rotation !== undefined && !inRange(layer.rotation, -180, 180)) ||
           !inRange(layer.opacity, 0, 1) || typeof layer.visible !== "boolean" || !L.blendModes.has(layer.blend)) {
         throw new Error("The project contains an invalid layer");
       }
       ids.add(layer.id);
       layers.push(await decodeLayer(layer.image, nameOf(layer.name, "Layer"), {
-        id: layer.id, x: layer.x, y: layer.y, renderWidth: layer.renderWidth, renderHeight: layer.renderHeight,
+        id: layer.id, x: layer.x, y: layer.y, rotation: layer.rotation ?? 0, renderWidth: layer.renderWidth, renderHeight: layer.renderHeight,
         opacity: layer.opacity, visible: layer.visible, locked: layer.locked === true,
         control: layer.control === true, blend: layer.blend,
         mesh: layer.control === true ? W.create() : validateMesh(layer.mesh),
@@ -1687,7 +1792,7 @@
   $("add-control").onclick = addControlLayer;
   for (const [id, property, paired] of [
     ["layer-width", "renderWidth", "renderHeight"], ["layer-height", "renderHeight", "renderWidth"],
-    ["layer-x", "x"], ["layer-y", "y"],
+    ["layer-x", "x"], ["layer-y", "y"], ["layer-rotation", "rotation"],
   ]) {
     const control = $(id);
     control.onchange = () => {
@@ -1695,7 +1800,7 @@
       if (!doc) return;
       if (Number.isFinite(value)) edit(() => {
         const limit = paired ? [1, 16_384] : [-100_000, 100_000];
-        const next = W.clamp(value, ...limit);
+        const next = property === "rotation" ? normalizeAngle(value) : W.clamp(value, ...limit);
         if (next === doc[property]) return false;
         if (paired && $("aspect").checked) {
           const scale = W.clamp(next / doc[property], 1 / Math.min(doc[property], doc[paired]),
@@ -1880,8 +1985,8 @@
 
   function projectBlob() {
     const layers = project.layers.map((layer) => {
-      const { id, name, x, y, renderWidth, renderHeight, opacity, visible, locked, control, blend, mesh } = layer;
-      return { id, name, x, y, renderWidth, renderHeight, opacity, visible, locked, control, blend, mesh,
+      const { id, name, x, y, rotation, renderWidth, renderHeight, opacity, visible, locked, control, blend, mesh } = layer;
+      return { id, name, x, y, rotation, renderWidth, renderHeight, opacity, visible, locked, control, blend, mesh,
         guideStyle: layer.guideStyle, guideColor: layer.guideColor,
         image: layer.url || layer.source.toDataURL("image/png") };
     });
@@ -1934,7 +2039,7 @@
       exportLayers = project.layers.map((layer) => {
         const density = layer.width * layer.height > 4_000_000 ? 240 : 160;
         const surface = W.hasWarp(layer.mesh) ? W.tessellate(layer.mesh, layer.width, layer.height, density) : null;
-        return { layer: { ...layer }, surface };
+        return { layer: { ...layer }, surface: renderSurface(layer, surface) };
       });
     }
     let entries = exportLayers;

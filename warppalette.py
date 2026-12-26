@@ -41,7 +41,7 @@ from project_file import WARP_LIMIT
 from workspace_tabs import WorkspaceTabs
 
 APP_NAME = "WarpPalette Studio"
-VERSION = "0.3.10"
+VERSION = "0.3.11"
 TRANSFER_FOCUS = {"always": "Always", "never": "Never", "layer": "Layer only", "file": "File only"}
 
 

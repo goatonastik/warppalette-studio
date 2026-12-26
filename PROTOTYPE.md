@@ -1,4 +1,4 @@
-# WarpPalette Studio 0.3.10
+# WarpPalette Studio 0.3.11
 
 Use **Options → Warp Cursor Options** to set the control brush and eraser cursors independently. The brush defaults to a crosshair and the eraser defaults to a circle sized to its stroke. Each tool has its own width, softness, and smoothing.
 
@@ -46,7 +46,7 @@ In Warp, select a control layer and press **E** to erase its marks. The eraser s
 
 With smoothing enabled, releasing the pointer ends the stroke at the smoothed position.
 
-In Warp’s **Move or resize layer** tool, drag any side or corner handle to preserve the aspect ratio. Hold **Shift** to resize only one axis.
+In Warp’s **Move** tool (**M**), hold **Ctrl** and drag around the layer center to rotate. Change the shortcut in **Options → Keybindings → Rotate with Move** by holding a modifier and clicking the left mouse button. Enter an exact angle in **Selected layer → Rotation** or enter **0** to reset it. Press **Esc** to cancel a drag. To resize, drag any side or corner handle to preserve the aspect ratio. Hold **Shift** to resize only one axis.
 
 In Warp’s **Layers** list, drag a layer name above or below another row to change the stacking order. Use **Ctrl+Z** to undo the reorder.
 

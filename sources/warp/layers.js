@@ -44,7 +44,7 @@
       ctx.imageSmoothingQuality = "high";
       ctx.drawImage(source, 0, 0, small.width, small.height);
     }
-    return { id: layerId(), source, small, width, height, name, x: 0, y: 0, renderWidth: width, renderHeight: height,
+    return { id: layerId(), source, small, width, height, name, x: 0, y: 0, rotation: 0, renderWidth: width, renderHeight: height,
       opacity: 1, visible: true, locked: false, blend: "normal", mesh: Warp.create(), ...settings };
   }
 
