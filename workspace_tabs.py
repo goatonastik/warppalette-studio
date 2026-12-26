@@ -161,8 +161,7 @@ class WorkspaceTabs(QMainWindow):
                         drop_action = self.open_palette_dropped_paths
         if drop_action == self.open_dropped_paths:
             paths = [path for path in paths if path.suffix.lower() in self.image_suffixes | project_suffixes]
-            if not paths or (document and self.preferences.value("dropAsLayers", False, type=bool)
-                             and all(path.suffix.lower() in self.image_suffixes for path in paths)):
+            if not paths:
                 return False
         event.setDropAction(Qt.DropAction.CopyAction)
         event.accept()
@@ -181,7 +180,7 @@ class WorkspaceTabs(QMainWindow):
         def route(target):
             if self.transitioning() or self.tabs.currentWidget() is not document or document.editors.currentWidget() is not document.warp:
                 return
-            if target == "layers" or (target == "canvas" and images_only and document.drop_as_layers.isChecked()):
+            if target == "layers" or (target == "canvas" and images_only and document.warp_drop_as_layers.isChecked()):
                 if images_only:
                     document.import_warp_layers(paths)
                 else:
@@ -194,7 +193,7 @@ class WorkspaceTabs(QMainWindow):
             document.warp_page.runJavaScript(
                 f"window.warpPaletteDropTarget?.({position.x() / zoom}, {position.y() / zoom})", route)
         else:
-            route(None)
+            document.notify("Warp is still starting. Try dropping the file again.")
 
     def open_palette_dropped_paths(self, paths):
         for path in paths:

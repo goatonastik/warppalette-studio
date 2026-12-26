@@ -619,10 +619,11 @@ def run_smoke(app, window, work, sample):
         QTest.keyClick(window.files, Qt.Key.Key_R, Qt.KeyboardModifier.ControlModifier)
         assert window.history.index == index
         assert not window.drop_as_layers.isChecked()
-        assert js("window.warpPaletteTransfer.dropAsLayers") is False
+        assert window.warp_drop_as_layers.isChecked()
+        assert js("window.warpPaletteTransfer.dropAsLayers") is True
         assert not window.drops_add_layers(window.preview, [str(base)])
         window.drop_as_layers.setChecked(True)
-        wait_for(lambda: js("window.warpPaletteTransfer.dropAsLayers") is True)
+        assert window.warp_drop_as_layers.isChecked()
         window.editors.setCurrentIndex(1)
         assert window.drops_add_layers(window.preview, [str(base)])
         assert not window.drops_add_layers(window.files.viewport(), [str(base)])
@@ -637,8 +638,11 @@ def run_smoke(app, window, work, sample):
         count = js("document.getElementById('layer-list').childElementCount")
         js(drop)
         wait_for(lambda: js("document.getElementById('layer-list').childElementCount") == count + 1)
+        window.warp_drop_as_layers.setChecked(False)
         window.drop_as_layers.setChecked(False)
         wait_for(lambda: js("window.warpPaletteTransfer.dropAsLayers") is False)
+        js(drop.replace('"viewport"', '"layer-settings-body"'))
+        wait_for(lambda: js("document.getElementById('layer-list').childElementCount") == count + 2)
         js(drop)
         wait_for(lambda: js("document.getElementById('layer-list').childElementCount") == 1)
         check_docks()

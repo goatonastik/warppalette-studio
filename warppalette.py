@@ -41,7 +41,7 @@ from project_file import WARP_LIMIT
 from workspace_tabs import WorkspaceTabs
 
 APP_NAME = "WarpPalette Studio"
-VERSION = "0.3.9"
+VERSION = "0.3.10"
 TRANSFER_FOCUS = {"always": "Always", "never": "Never", "layer": "Layer only", "file": "File only"}
 
 
@@ -106,7 +106,7 @@ class WarpBridge(QObject):
 
     @Property(bool, notify=dropAsLayersChanged)
     def dropAsLayers(self):
-        return self.window.prefs.value("dropAsLayers", False, type=bool)
+        return self.window.prefs.value("warpDropAsLayers", True, type=bool)
 
     @Slot(str, str, int, result=bool)
     def stageDroppedFile(self, url, name, size):
@@ -280,9 +280,13 @@ class WarpPalette(CombinedProjectTools, PaletteExchange, PremiereInbox, UpdateRe
         self.open_export_folder.setCheckable(True)
         self.open_export_folder.setChecked(self.prefs.value("openExportFolder", True, type=bool))
         self.open_export_folder.toggled.connect(lambda enabled: self.prefs.setValue("openExportFolder", enabled))
-        self.drop_as_layers = options.addAction("Drops to Main Screen Add as Layers")
+        self.warp_drop_as_layers = options.addAction("Warp Canvas Drops Add as Layers")
+        self.warp_drop_as_layers.setCheckable(True)
+        self.warp_drop_as_layers.setChecked(self.bridge.dropAsLayers)
+        self.warp_drop_as_layers.toggled.connect(self.set_warp_drop_as_layers)
+        self.drop_as_layers = options.addAction("Palette Preview Drops Add as Layers")
         self.drop_as_layers.setCheckable(True)
-        self.drop_as_layers.setChecked(self.bridge.dropAsLayers)
+        self.drop_as_layers.setChecked(self.prefs.value("dropAsLayers", False, type=bool))
         self.drop_as_layers.toggled.connect(self.set_drop_as_layers)
         self.apply_action = self.menuBar().addAction("Apply Warp to Selected Frame")
         self.apply_action.setEnabled(False)
@@ -418,6 +422,9 @@ class WarpPalette(CombinedProjectTools, PaletteExchange, PremiereInbox, UpdateRe
 
     def set_drop_as_layers(self, enabled):
         self.prefs.setValue("dropAsLayers", enabled)
+
+    def set_warp_drop_as_layers(self, enabled):
+        self.prefs.setValue("warpDropAsLayers", enabled)
         self.bridge.dropAsLayersChanged.emit(enabled)
 
     def drop_targets_layers(self, position, paths):
@@ -484,10 +491,11 @@ class WarpPalette(CombinedProjectTools, PaletteExchange, PremiereInbox, UpdateRe
             (self.keep_update_project, "keepProjectOnUpdate", True),
             (self.open_export_folder, "openExportFolder", True),
             (self.drop_as_layers, "dropAsLayers", False),
+            (self.warp_drop_as_layers, "warpDropAsLayers", True),
         ):
             with QSignalBlocker(action):
                 action.setChecked(self.prefs.value(key, default, type=bool))
-        self.bridge.dropAsLayersChanged.emit(self.drop_as_layers.isChecked())
+        self.bridge.dropAsLayersChanged.emit(self.warp_drop_as_layers.isChecked())
         self.keys.load_bindings()
         if self.warp_ready:
             self.keys.update_warp()

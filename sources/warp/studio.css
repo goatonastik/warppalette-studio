@@ -106,8 +106,8 @@ h1, h2, p { margin: 0; }
 h1 { font-size: 16px; letter-spacing: -.02em; }
 h2 { font-size: 14px; font-weight: 720; }
 .panel { padding: 13px 15px; border-bottom: 1px solid var(--line); }
-.layer-panel.dragging { outline: 2px dashed var(--accent); outline-offset: -3px; background: #181e13; }
-.layer-panel.dragging h2, .layer-panel.dragging #add-layer { color: var(--accent); }
+.dock.dragging { outline: 2px dashed var(--accent); outline-offset: -3px; background: #181e13; }
+.dock.dragging h2, .dock.dragging #add-layer { color: var(--accent); }
 .layer-panel #add-layer { border-style: dashed; }
 .layer-import-actions { flex-wrap: wrap; margin-top: 0; }
 .layer-import-actions button { flex: 1; }
@@ -134,7 +134,7 @@ h2 { font-size: 14px; font-weight: 720; }
 .export-folder-row { display: flex; gap: 8px; margin: 4px 0 8px; }
 .export-folder-row input { flex: 1; min-width: 0; }
 #export-favorite { margin-top: 6px; }
-.layer-panel.dragging #layer-list { border-color: var(--accent); }
+.dock.dragging #layer-list { border-color: var(--accent); }
 .layer-settings select { width: 100%; margin-top: 8px; text-overflow: ellipsis; }
 .layer-settings .setting select { width: auto; max-width: 62%; margin-top: 0; }
 #layer-scale { width: 67px; }

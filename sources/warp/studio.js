@@ -1755,7 +1755,7 @@
       }
     }
   }
-  for (const [target, layersPanel] of [[viewport, false], [$("layer-panel"), true]]) {
+  for (const [target, layersPanel] of [[viewport, false], ...Array.from(document.querySelectorAll(".dock"), dock => [dock, true])]) {
     let dragDepth = 0;
     target.addEventListener("dragenter", (event) => {
       if (!isFileDrag(event)) return;
@@ -1778,8 +1778,9 @@
       if (!isFileDrag(event)) return;
       event.preventDefault();
       const files = [...event.dataTransfer.files];
-      const projectDrop = /\.(warp|json)$/i.test(files[0]?.name || "");
-      if (layersPanel || (doc && !projectDrop && window.warpPaletteTransfer?.dropAsLayers)) openLayerFiles(files);
+      const projectDrop = files.some(file => /\.(warp|json|warppalette)$/i.test(file.name));
+      if (layersPanel && projectDrop) say("Drop projects on the canvas to open them.");
+      else if (layersPanel || (!projectDrop && window.warpPaletteTransfer?.dropAsLayers)) openLayerFiles(files);
       else if (window.warpPaletteTabbed) openDroppedTabs(files);
       else if (files.length > 1) openLayerFiles(files);
       else openFile(files[0]);
@@ -2087,8 +2088,8 @@
     window.warpPaletteMarkDirty = () => { projectDirty = true; return true; };
     window.warpPaletteDropTarget = (x, y) => {
       const target = document.elementFromPoint(x, y);
-      if (target?.closest("#layer-panel")) return "layers";
-      return doc && target?.closest("#viewport") ? "canvas" : "";
+      if (target?.closest(".dock")) return "layers";
+      return target?.closest("#viewport") ? "canvas" : "";
     };
     window.warpPaletteWriteProject = (request) => {
       try {

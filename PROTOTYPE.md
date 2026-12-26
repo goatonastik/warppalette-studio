@@ -1,4 +1,4 @@
-# WarpPalette Studio 0.3.9
+# WarpPalette Studio 0.3.10
 
 Use **Options → Warp Cursor Options** to set the control brush and eraser cursors independently. The brush defaults to a crosshair and the eraser defaults to a circle sized to its stroke. Each tool has its own width, softness, and smoothing.
 
@@ -18,7 +18,7 @@ To install the panel on another Windows PC, close Premiere. Move any previous `c
 
 ## Project tabs
 
-Use **+** after the last tab to start a new project. Open a file or drop it onto the main window to open a tab. If **Drops to Main Screen Add as Layers** is enabled, image drops follow that setting. Each tab has its own Warp and Palette editors. Use **Workspace → Undo Tab Action** or press **Ctrl+Alt+Z** to undo opening or closing a tab. **Workspace → Reopen Closed Tabs** restores individual tabs with their edits and editor history during the current session. **Ctrl+Z** stays assigned to editor Undo by default.
+Use **+** after the last tab to start a new project. Use Open or drop an image on the tab bar to open a separate tab. Each tab has its own Warp and Palette editors. Use **Workspace → Undo Tab Action** or press **Ctrl+Alt+Z** to undo opening or closing a tab. **Workspace → Reopen Closed Tabs** restores individual tabs with their edits and editor history during the current session. **Ctrl+Z** stays assigned to editor Undo by default.
 
 ## Export locations and Palette Layers
 
@@ -36,7 +36,7 @@ For an aligned Warp export, use **Bounds → Match layer frame** and select the 
 
 Use **Options → Transfer Focus** to choose **Always** (the default), **Never**, **Layer only**, or **File only**. This controls whether the transferred item becomes the selection when Palette opens.
 
-Drop a PNG onto Palette's main preview to open a new project tab in Palette. Drop onto the image list to add images to the current project. Dropping onto either editor's Layers panel imports layers into the current tab. Enable **Options → Drops to Main Screen Add as Layers** to add image drops to the current Warp canvas or matching PNG drops to the selected Palette image. This option is off by default.
+Drop a PNG onto Palette's main preview to open a new project tab in Palette. Drop onto the image list to add images to the current project. Dropping onto either editor's Layers panel imports layers into the current tab. In Warp, drop images onto the canvas or anywhere in the side panels to add layers to the current tab. Turn off **Options → Warp Canvas Drops Add as Layers** to open canvas drops in new tabs. The side panels still add layers. **Options → Palette Preview Drops Add as Layers** controls matching PNG drops in Palette separately and defaults to off.
 
 Open **Options → Keybindings** to set a **Primary** and **Secondary** shortcut for Undo, Redo, project saves, Warp tools, or Palette preview and processing. Either slot accepts a keyboard shortcut or mouse button. Undo and Redo apply to the active editor. Mouse bindings work over the Warp canvas or Palette preview area. The left mouse button requires a modifier. Use **Unassign** in the capture dialog to clear either slot, or **Restore defaults** to reset the list. Changes take effect when you click **Save**.
 
