@@ -180,6 +180,21 @@ output { color: var(--accent); font: 12px/1.5 Consolas, monospace; }
 #renderer.cpu i { background: #f2bb70; }
 dialog { width: min(456px, calc(100vw - 28px)); border: 1px solid #414a59; border-radius: 13px; padding: 18px; background: var(--panel); color: var(--text); box-shadow: 0 14px 70px #000a; }
 dialog::backdrop { background: #0a0c11ad; }
+#control-dialog { width: min(660px, calc(100vw - 24px)); max-height: 94vh; overflow: auto; }
+.control-layout { display: grid; grid-template-columns: 150px minmax(0,1fr); gap: 16px; }
+#control-kinds, .control-content { display: flex; flex-direction: column; gap: 6px; }
+#control-kinds button { justify-content: flex-start; min-height: 37px; }
+#control-kinds button[aria-pressed=true] { color: var(--accent); background: #303a25; border-color: #849f4b; }
+#control-source { width: 100%; height: 34px; padding: 0 8px; }
+#control-preview { display: grid; place-items: center; height: clamp(130px, 32vh, 290px); border-radius: 7px; overflow: hidden;
+  background: repeating-conic-gradient(#282d36 0 25%, #20242b 0 50%) 0 0 / 24px 24px; }
+#control-sample { display: block; width: 100%; height: 100%; min-height: 0; object-fit: contain; }
+#control-preview.light { background: repeating-conic-gradient(#d2d5db 0 25%, #e6e8eb 0 50%) 0 0 / 24px 24px; }
+#control-message { max-width: 90%; text-align: center; overflow-wrap: anywhere; padding: 6px 12px; border-radius: 6px; background: #101318da; }
+#control-help { margin: 0; font-size: 13px; min-height: 38px; }
+.control-settings, .control-settings label { display: flex; gap: 8px; align-items: center; }
+.control-settings { min-height: 28px; justify-content: space-between; flex-wrap: wrap; }
+.control-settings input { accent-color: var(--accent); }
 .dialog-title, .dialog-actions { display: flex; align-items: center; gap: 8px; }
 .dialog-title { justify-content: space-between; margin-bottom: 12px; }
 .dialog-title h2 { font-size: 19px; }

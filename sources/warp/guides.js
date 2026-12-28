@@ -3,7 +3,7 @@
   const colors = { cyan: [0, 235, 255], magenta: [255, 62, 182], white: [255, 255, 255] };
   const cache = new WeakMap();
 
-  function prepare(layer, index, project) {
+  function prepare(layer, index, project, threshold) {
     const style = layer.guideStyle;
     const color = layer.guideColor || (index === 0 ? "cyan" : "magenta");
     const projectScale = Math.min(1, 2560 / Math.max(project.width, project.height),
@@ -12,7 +12,7 @@
       Math.sqrt(4_000_000 / (layer.renderWidth * layer.renderHeight)));
     const width = Math.max(1, Math.round(layer.renderWidth * scale));
     const height = Math.max(1, Math.round(layer.renderHeight * scale));
-    const key = [style, color, width, height].join("/");
+    const key = [style, color, width, height, threshold].join("/");
     const cached = cache.get(layer.source);
     if (cached?.key === key) return cached.canvas;
     const canvas = WarpLayers.canvas(width, height);
@@ -57,7 +57,7 @@
       }
     }
     const axes = [1, width + 1, width, width - 1];
-    const high = style === "broad" ? 75 : 42;
+    const high = threshold ?? (style === "broad" ? 75 : 42);
     const edge = new Uint8Array(count);
     const stack = new Int32Array(count);
     let size = 0;

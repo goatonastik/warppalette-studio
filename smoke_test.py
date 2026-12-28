@@ -120,6 +120,7 @@ CONTROL_RELEASE_CHECK = """
         };
         viewport.setPointerCapture = () => {};
         document.getElementById("add-control").click();
+        document.getElementById("control-create").click();
         await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
         const rect = viewport.getBoundingClientRect();
         const step = Math.min(rect.width, rect.height) * .12;
@@ -295,9 +296,36 @@ def run_smoke(app, window, work, sample):
             wait_for(lambda: (work / "isolated-warp.png").is_file())
             assert Path(dialog.call_args.args[2]).name == "reverse-overlay.png"
 
+    def check_control_menu():
+        click = lambda name: js(f"document.getElementById('{name}').click()")
+        count = "document.getElementById('layer-list').childElementCount"
+        before = js(count)
+        click("add-control")
+        assert js("document.activeElement.id") == "control-create"
+        click("control-cancel")
+        assert js(count) == before
+        for kind in ("edge", "lineart", "silhouette", "outline", "depth", "normal"):
+            click("add-control")
+            assert js("document.querySelector('#control-kinds [aria-pressed=true]').dataset.kind") == "blank"
+            js(f"""document.querySelector('[data-kind="{kind}"]').click()""")
+            wait_for(lambda: js("""!document.getElementById('control-create').disabled ||
+                !['Rendering…','Estimating depth locally…'].includes(document.getElementById('control-message').textContent)"""))
+            assert js("document.getElementById('control-message').hidden"), (kind, js("document.getElementById('control-message').textContent"))
+            assert js("""(() => {
+                const c = document.getElementById('control-sample');
+                const data = c.getContext('2d').getImageData(0,0,c.width,c.height).data;
+                return data.some((v,i) => i % 4 === 3 && v > 0);
+            })()""")
+            click("control-create")
+            assert js(count) == before + 1
+            assert js("document.querySelector('[data-tool=brush]').getAttribute('aria-pressed')") == "true"
+            click("undo")
+            assert js(count) == before
+
     def check_control_eraser():
         window.editors.setCurrentIndex(0)
         js("document.getElementById('add-control').click()")
+        js("document.getElementById('control-create').click()")
         QTest.qWait(80)
 
         assert js("""(() => {
@@ -497,6 +525,8 @@ def run_smoke(app, window, work, sample):
         wait_for(lambda: js("Boolean(window.resizeHandlesResult)"))
         resize_check = json.loads(js("JSON.stringify(window.resizeHandlesResult)"))
         assert resize_check == {"checks": 16}, resize_check
+        check_control_menu()
+        js("document.querySelector('[data-tool=move]').click()")
         (first,) = apply()
         assert Image.open(first.path).size == source.size
         window.layer_opacity.setValue(75)
@@ -675,7 +705,7 @@ def run_smoke(app, window, work, sample):
                   "output": output.name, "applied_png": second.path.name, "editable_warp": project.name,
                   "chosen_folder": True, "layered_file_transfer": True, "transfer_focus_modes": 4,
                   "drops_as_layers_opt_in": True,
-                  "primary_and_secondary_bindings": True,
+                  "primary_and_secondary_bindings": True, "control_render_modes": 6,
                   "bidirectional_transfers_and_export_names": True, "row_and_column_docking": True,
                   "new_imports_and_merges_are_focused": True, "control_eraser_undo_redo": True,
                   "resize_handle_checks": resize_check["checks"], "layer_reorder_undo_redo": True,

@@ -1,0 +1,7 @@
+WarpPalette Studio bundles Depth Anything V2 Small for local relative depth estimation.
+Model by the Depth Anything team, distributed under Apache License 2.0.
+https://huggingface.co/depth-anything/Depth-Anything-V2-Small-hf
+Unmodified ONNX conversion from onnx-community/depth-anything-v2-small
+Revision 4472b7362082ad9968fee890ca0f1e5aca36b93d, onnx/model.onnx
+https://huggingface.co/onnx-community/depth-anything-v2-small
+See Depth-Anything-LICENSE.txt and the ONNX Runtime notices in this folder.

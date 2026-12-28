@@ -19,7 +19,7 @@ if not getattr(sys, "frozen", False):
 from PIL import Image
 from PIL.PngImagePlugin import PngInfo
 from PySide6.QtCore import (QEvent, QFile, QIODevice, QMimeDatabase, QObject, Property, QSettings, QSignalBlocker,
-                            QStandardPaths, Qt, QTimer, QUrl, Signal, Slot)
+                            QStandardPaths, Qt, QThreadPool, QTimer, QUrl, Signal, Slot)
 from PySide6.QtGui import QDesktopServices, QIcon
 from PySide6.QtWebChannel import QWebChannel
 from PySide6.QtWebEngineCore import QWebEngineDownloadRequest, QWebEnginePage, QWebEngineProfile, QWebEngineScript
@@ -32,6 +32,7 @@ from celstudio.gui import Studio
 from celstudio.session import Layer
 from export_locations import EXPORT_EXTENSIONS, ExportLocationDialog, ExportLocations, export_filename
 from keybindings import Keybindings
+from depth_control import estimate_depth
 from palette_dock import PaletteDock
 from palette_exchange import CANVAS_TAG, PaletteExchange, artwork_stem
 from premiere_inbox import PremiereInbox
@@ -41,7 +42,7 @@ from project_file import WARP_LIMIT
 from workspace_tabs import WorkspaceTabs
 
 APP_NAME = "WarpPalette Studio"
-VERSION = "0.3.11"
+VERSION = "0.3.12"
 TRANSFER_FOCUS = {"always": "Always", "never": "Never", "layer": "Layer only", "file": "File only"}
 
 
@@ -93,6 +94,25 @@ class WarpPage(QWebEnginePage):
 
 class WarpBridge(QObject):
     dropAsLayersChanged = Signal(bool)
+    depthReady = Signal(str, str, str)
+
+    @Slot(str, str)
+    def estimateDepth(self, token, encoded):
+        if len(encoded) > 4_000_000:
+            self.depthReady.emit(token, "", "Depth input is too large.")
+            return
+
+        def run():
+            try:
+                result, error = estimate_depth(encoded), ""
+            except Exception as exc:
+                result, error = "", str(exc)
+            try:
+                self.depthReady.emit(token, result, error)
+            except RuntimeError:
+                pass  # The tab was closed during inference.
+
+        QThreadPool.globalInstance().start(run)
 
     def __init__(self, window):
         super().__init__(window)

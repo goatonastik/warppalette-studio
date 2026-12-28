@@ -1,4 +1,19 @@
-# WarpPalette Studio 0.3.11
+# WarpPalette Studio 0.3.12
+
+## Create a control layer
+
+In Warp, click **New control layer**. **Blank** is selected every time. Press **Enter** to draw on a transparent layer, or choose a render mode and preview the result. Choose a single artwork layer or **Visible artwork** to combine visible layers without including existing controls. A single layer uses its artwork at full opacity, even when hidden.
+
+| Mode | Use |
+| --- | --- |
+| Edges | Trace contrast and transparency changes with thin white lines. |
+| Silhouette | Fill the subject using its alpha mask. For opaque images, adjust Detail to separate a simple corner-connected background. |
+| Outline | Keep only the silhouette boundary. |
+| Lineart | Extract dark strokes from lighter surroundings. |
+| Depth | Estimate relative depth locally. Near surfaces are light by default. Invert to reverse the shading. |
+| Surface normals | Estimate surface direction from depth. Adjust Detail to change relief. |
+
+Click **Create layer** to add the result above the stack. Press **D** to draw, **E** to erase or **Ctrl+Z** to undo. The result is an editable snapshot of the warped artwork. Create another layer after changing the source. Processing uses up to 4 megapixels and 2560 pixels per side, then fits the result to the project canvas. Depth and normals are estimates and may need touch-ups on flat artwork.
 
 Use **Options → Warp Cursor Options** to set the control brush and eraser cursors independently. The brush defaults to a crosshair and the eraser defaults to a circle sized to its stroke. Each tool has its own width, softness, and smoothing.
 

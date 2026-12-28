@@ -11,6 +11,7 @@
 <script defer src="psd.bundle.js"></script>
 <script defer src="layers.js"></script>
 <script defer src="guides.js"></script>
+<script defer src="controls.js"></script>
 <script defer src="brush.js"></script>
 <script defer src="dock.js"></script>
 <script defer src="studio.js"></script>
@@ -199,6 +200,30 @@
 <input type="file" id="layer-file" accept="image/*,.psd" multiple hidden>
 <input type="file" id="settings-file" accept=".json,application/json" hidden>
 <input type="file" id="project-file" accept=".warp,application/json" hidden>
+<dialog id="control-dialog" aria-labelledby="control-title">
+  <div class="dialog-title"><h2 id="control-title">New control layer</h2><button id="control-close" class="icon-button" aria-label="Close"><span data-icon="close"></span></button></div>
+  <div class="control-layout">
+    <div id="control-kinds" role="group" aria-label="Control type">
+      <button data-kind="blank" aria-pressed="true">Blank</button>
+      <button data-kind="edge">Edges</button>
+      <button data-kind="silhouette">Silhouette</button>
+      <button data-kind="outline">Outline</button>
+      <button data-kind="lineart">Lineart</button>
+      <button data-kind="depth">Depth</button>
+      <button data-kind="normal">Surface normals</button>
+    </div>
+    <div class="control-content">
+      <select id="control-source" aria-label="Source artwork"></select>
+      <div id="control-preview"><canvas id="control-sample" hidden></canvas><span id="control-message" role="status"></span></div>
+      <p id="control-help"></p>
+      <div class="control-settings">
+        <label id="control-detail-row">Detail <input id="control-detail" type="range" min="0" max="100" value="50"></label>
+        <label id="control-invert-row"><input id="control-invert" type="checkbox"> Invert</label>
+      </div>
+    </div>
+  </div>
+  <div class="dialog-actions"><button id="control-cancel">Cancel</button><button id="control-create" class="primary" autofocus>Create layer</button></div>
+</dialog>
 <dialog id="dock-dialog" aria-labelledby="dock-dialog-title"><form method="dialog">
   <div class="dialog-title"><h2 id="dock-dialog-title">Move panel</h2><button value="cancel" class="icon-button" aria-label="Close"><span data-icon="close"></span></button></div>
   <div class="dock-options"><button value="left">Left</button><button value="top">Top</button><button value="right">Right</button><button value="bottom">Bottom</button><button value="earlier">Move earlier</button><button value="later">Move later</button></div>

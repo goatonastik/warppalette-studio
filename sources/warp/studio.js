@@ -982,14 +982,17 @@
     drawSoon();
   }
 
-  function addControlLayer() {
+  function addControlLayer(source, title) {
     if (!doc || drag) return;
     const { width, height, layers } = project;
     try {
       L.checkStack([...layers, { width, height }]);
       let number = 1;
-      while (layers.some((layer) => layer.name === "Control " + number)) number++;
-      const layer = L.layer(L.canvas(width, height), "Control " + number, { control: true });
+      const prefix = source ? title + " control " : "Control ";
+      while (layers.some((layer) => layer.name === prefix + number)) number++;
+      const canvas = L.canvas(width, height);
+      if (source) canvas.getContext("2d").drawImage(source, 0, 0, width, height);
+      const layer = L.layer(canvas, prefix + number, { control: true });
       edit(() => {
         layers.push(layer);
         activate(layers.length - 1);
@@ -997,8 +1000,10 @@
       syncControls(true);
       setMode("brush");
       say("Added " + layer.name);
+      return true;
     } catch (error) {
       say("Could not add a control layer. " + error.message);
+      throw error;
     }
   }
 
@@ -1789,7 +1794,37 @@
   layerOpacity.onchange = commitOpacity;
   layerOpacity.onblur = commitOpacity;
   $("add-layer").onclick = () => $("layer-file").click();
-  $("add-control").onclick = addControlLayer;
+  $("add-control").onclick = () => {
+    if (!doc || drag) return;
+    commitOpacity();
+    const originalProject = project, revision = projectRevision;
+    const artwork = project.layers.filter(layer => !layer.control);
+    const check = () => {
+      if (originalProject !== project || revision !== projectRevision || drag)
+        throw new Error("Artwork changed. Reopen New control layer.");
+      L.checkStack([...project.layers, project]);
+    };
+    WarpControls.open(artwork, doc, id => {
+      check();
+      const layout = plan({ content: "stack", includeControls: false, boundsMode: "canvas", resolutionId: "" });
+      if (id) {
+        layout.entries = layout.entries.filter(entry => entry.layer.id === id).map(entry => ({
+          ...entry, layer: { ...entry.layer, visible: true, opacity: 1, blend: "normal" },
+        }));
+      }
+      const scale = Math.min(1, 2560 / Math.max(project.width, project.height),
+        Math.sqrt(4_000_000 / (project.width * project.height)));
+      layout.width = Math.max(1, Math.round(project.width * scale));
+      layout.height = Math.max(1, Math.round(project.height * scale));
+      layout.scaleX = layout.width / project.width;
+      layout.scaleY = layout.height / project.height;
+      layout.clip = { left: 0, top: 0, right: layout.width, bottom: layout.height };
+      return renderOutput(layout, "png").composite;
+    }, (source, title) => {
+      check();
+      return addControlLayer(source, title);
+    });
+  };
   for (const [id, property, paired] of [
     ["layer-width", "renderWidth", "renderHeight"], ["layer-height", "renderHeight", "renderWidth"],
     ["layer-x", "x"], ["layer-y", "y"], ["layer-rotation", "rotation"],
